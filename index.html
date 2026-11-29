@@ -2560,7 +2560,7 @@ function veTrangThaiAi(d) {
     h = '<div class="ai-tt-chu"><h2>AI đang đọc: ' + esc(tenGon(r)) + '</h2>' + thanh() +
       (lo && lo.fileXong ? '<p class="mo">Đợt gần nhất: ' + so(lo.fileXong) + ' file trong ' + Math.max(1, Math.round(lo.giay / 60)) + ' phút.' +
         (moiNgay && t.con ? ' Mấy ngày qua đọc khoảng ' + so(moiNgay) + ' file mỗi ngày, ước còn ' + so(Math.ceil(t.con / moiNgay)) + ' ngày.' : '') + '</p>' : '') +
-      hang + '<p class="mo">Bạn có thể đóng trang, máy vẫn đọc tiếp.</p></div><div class="ai-tt-nut">' + nutAi('dung', r.dong, 'Tạm dừng') + '</div>';
+      hang + '<p class="mo">Bạn có thể đóng trang, máy vẫn đọc tiếp. Số file đứng yên quá 10 phút thì bấm "Chạy lại".</p></div><div class="ai-tt-nut">' + nutAi('chayLai', r.dong, '↻ Chạy lại') + nutAi('dung', r.dong, 'Tạm dừng') + '</div>';
   } else if (tt === 'nghi') {
     var l = coLuotMoi(r);
     h = '<div class="ai-tt-chu"><h2>Đang nghỉ: đã hết lượt AI — ' + esc(tenGon(r)) + '</h2><p>' +
@@ -2600,7 +2600,7 @@ function veSoLieuAi(d) {
 function theThuMuc(d, r) {
   var tt = tinhTrang(d, r), t = thanhTien(r), phu = phuTen(d, r), tp = khoaTraPhi(r.khoaDung, r.model), l = tt === 'nghi' ? coLuotMoi(r) : null;
   var coChay = d.dong.some(function (x) { return x !== r && /^(chay|gui|cho|nghi|ngat)$/.test(tinhTrang(d, x)); });
-  var chinh = tt === 'chay' ? nutAi('dung', r.dong, 'Tạm dừng') : tt === 'cho' ? nutAi('dung', r.dong, 'Bỏ khỏi hàng') : tt === 'nghi' || tt === 'ngat' ? nutAi('chay', r.dong, '▶ Chạy tiếp', tt === 'nghi' && l && !l.moi ? '' : 'chinh')
+  var chinh = tt === 'chay' ? nutAi('chayLai', r.dong, '↻ Chạy lại') + nutAi('dung', r.dong, 'Tạm dừng') : tt === 'cho' ? nutAi('dung', r.dong, 'Bỏ khỏi hàng') : tt === 'nghi' || tt === 'ngat' ? nutAi('chay', r.dong, '▶ Chạy tiếp', tt === 'nghi' && l && !l.moi ? '' : 'chinh')
     : tt === 'dung' ? nutAi('chay', r.dong, coChay ? 'Xếp vào hàng' : '▶ Chạy', 'chinh') : '';
   var muc = function (viec, chu, lop) { return '<button type="button"' + (lop ? ' class="' + lop + '"' : '') + ' data-ai="' + viec + '" data-dong="' + r.dong + '">' + chu + '</button>'; };
   var ban = tt === 'chay' || tt === 'gui';
@@ -2949,6 +2949,12 @@ function ganSuKienAi() {
     dongMenu();
     if (v === 'chay') hopChay(r, false);
     else if (v === 'thu') hopChay(r, true);
+    else if (v === 'chayLai') { b.disabled = true; b.textContent = 'Đang gửi…';
+      goiAi('chay', { dong: r.dong }).then(function (kq) {
+        if (kq.dangDoc) thongBao('Máy vẫn đang đọc ' + tenGon(r) + ', không cần chạy lại. Nếu máy đã ngưng thật, khoảng 5 phút nữa bấm lại là chạy.');
+        else { thongBao('Đã chạy lại ' + tenGon(r)); batDauCho(r.dong, false); }
+        lamMoiAi().catch(function () {});
+      }, function (e) { thongBao(e.message); lamMoiAi().catch(function () {}); }); }
     else if (v === 'sua') hopSua(r);
     else if (v === 'ketQua') moKetQuaAi(r);
     else if (v === 'loi') moKetQuaAi(r, 'loi');
