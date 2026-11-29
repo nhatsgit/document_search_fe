@@ -926,8 +926,8 @@ th{background:var(--soft);color:var(--muted);font-size:13.5px;text-transform:non
 <!-- ===================== CHẠY AI (#/ai) ===================== -->
 <section class="man-ai" id="manAi" hidden>
   <div id="aiKhoa" class="ai-khoa">
-    <h2>Chạy AI trích xuất</h2>
-    <p>Nhập mã chạy một lần để xem và điều khiển. Trình duyệt này sẽ nhớ mã (bấm "Khoá" để quên).</p>
+    <h2>Chạy AI đọc hồ sơ</h2>
+    <p>Nhập mã chạy do quản trị cấp để xem tiến độ và điều khiển. Trình duyệt này sẽ nhớ mã, bấm "Đăng xuất" để quên.</p>
     <input class="o" id="aiMaVao" type="password" autocomplete="off" placeholder="Mã chạy" aria-label="Mã chạy">
     <div class="ai-loi" id="aiLoiKhoa"></div>
     <button class="btn chinh" id="aiMo" type="button">Mở</button>
@@ -2270,7 +2270,7 @@ function hienTrangAi() {
   $('#manAi').hidden = false;
   document.title = 'Chạy AI - Tra cứu lưu trữ';
   try { AI.ma = localStorage.getItem('tclt_ai_ma') || ''; } catch (e) {}
-  $('#aiKhoa').hidden = true;    // máy chủ có bật yêu cầu mã thì moAi tự hiện màn nhập mã
+  $('#aiKhoa').hidden = !!AI.ma;    // chưa có mã: hiện ngay ô nhập, khỏi để trang trắng trong lúc chờ máy chủ
   moAi();
 }
 function anTrangAi() {
