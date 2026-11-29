@@ -103,7 +103,10 @@
   function veGui() {
     if (!N.du) return '<p class="nop-ghi">' + (N.loi ? 'Không kết nối được máy chủ: ' + esc(N.loi) + ' <button type="button" class="nut" data-nop="tailai">Thử lại</button>' : 'Đang kết nối…') + '</p>';
     var p = phongDangChon(), chua = !N.du.cauHinh.some(function (x) { return x.sanSang; });
-    if (chua) return '<div class="nop-canh"><b>Chưa có thư mục nhận file nên chưa nộp được.</b> Quản trị tạo một thư mục trong bộ nhớ dùng chung, chia sẻ quyền <b>Người đóng góp</b> cho <code>' + esc(N.du.emailMay) + '</code>, rồi dán link thư mục vào tab <b>TN_NOP_THU_MUC</b> của sheet lưu trữ. <button type="button" class="nut" data-nop="tailai">Kiểm tra lại</button></div>';
+    if (chua) {
+      var lyDo = N.du.cauHinh.map(function (x) { return x.lyDo; }).filter(function (x, i, a) { return x && a.indexOf(x) === i; });
+      return '<div class="nop-canh"><b>Chưa nộp được:</b> ' + esc(lyDo.join('; ')) + '. Người quản lý bộ nhớ dùng chung cần cấp cho <code>' + esc(N.du.emailMay) + '</code> quyền <b>Người đóng góp</b> ở thư mục nhận file. <button type="button" class="nut" data-nop="tailai">Kiểm tra lại</button></div>';
+    }
     if (!p) return '<p class="nop-ghi">Chọn công ty và phòng để nộp.</p>';
     if (!p.sanSang) return '<div class="nop-canh">Phòng ' + esc(N.pb) + ' · ' + esc(N.ct) + ' chưa nhận file được: ' + esc(p.lyDo) + '.</div>';
     var tab = '<div class="seg" role="group" aria-label="Cách nộp"><button type="button" class="' + (N.cach === 'may' ? 'chon' : '') + '" data-cach="may">Từ máy</button><button type="button" class="' + (N.cach === 'link' ? 'chon' : '') + '" data-cach="link">Gửi link Drive</button></div>';
