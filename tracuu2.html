@@ -419,7 +419,7 @@ a{color:var(--brand-700)}a:hover{color:var(--brand)}
         <select class="chon-cty" id="chonCty"><option value="CRCK2">CRCK2</option><option value="BHCK">BHCK</option></select>
       </label>
       <label class="nhan">Phòng
-        <select class="chon-cty" id="chonPhong"><option value="TCHC">TCHC</option><option value="KHĐT">KHĐT</option><option value="KTNN">KTNN</option></select>
+        <select class="chon-cty" id="chonPhong"><option value="tat">Tất cả</option><option value="TCHC">TCHC</option><option value="KHĐT">KHĐT</option><option value="KTNN">KTNN</option></select>
       </label>
       <div class="nhan o-tim">
         <label for="oTim">Tìm văn bản</label>
@@ -539,8 +539,8 @@ var COTS = [
       '<span><span class="nhan-bo">' + IC.thu + 'Bộ hồ sơ</span><span class="dem-bo">' + (g.con.length < b.ds.length ? g.con.length + '/' + b.ds.length + ' văn bản khớp' : b.ds.length + ' văn bản') + '</span></span></button>'; } },
   { id: 'trich', ten: 'Trích yếu', rong: 0, loc: 'Lọc trích yếu…', gt: function (d) { return d.trich; }, sap: function (d) { return d.trich; },
     vb: function (d, x) { return '<button type="button" data-chon-vb="' + esc(d.id) + '" style="border:0;background:none;padding:0;text-align:left;cursor:pointer"><span class="trich">' + hl(d.trich, S.truong === 'trich' ? x.tus : x.tO) + '</span></button>' +
-      (d.gia && an('gia') ? '<span class="phu">Giá trị: ' + esc(d.gia) + '</span>' : '') + khopAn(d, x.tus); },
-    bo: function (g, b, x) { return '<span class="trich">' + hl(b.ten, S.truong === 'hoSo' ? x.tus : x.tO) + '</span><span class="phu">Thùng ' + esc(b.thung || '—') + ' · ' + b.nFile + ' file · ' + soVN(b.soTrang) + ' trang</span>'; } },
+      (d.gia && an('gia') ? '<span class="phu">Giá trị: ' + esc(d.gia) + '</span>' : '') + (S.pb === 'tat' && !d.hs ? '<span class="phu">Phòng ' + esc(d.phong) + '</span>' : '') + khopAn(d, x.tus); },
+    bo: function (g, b, x) { return '<span class="trich">' + hl(b.ten, S.truong === 'hoSo' ? x.tus : x.tO) + '</span><span class="phu">Thùng ' + esc(b.thung || '—') + ' · ' + b.nFile + ' file · ' + soVN(b.soTrang) + ' trang' + (S.pb === 'tat' ? ' · ' + esc(b.ds[0].phong) : '') + '</span>'; } },
   { id: 'cq', ten: 'Cơ quan / Đối tác', rong: 190, loc: 'Lọc cơ quan…', gt: function (d) { return d.cq + ' ' + d.doiTac; }, sap: function (d) { return d.cq; },
     vb: function (d, x) { return '<div>' + hl(d.cq || '—', S.truong === 'cq' ? x.tus : x.tO) + '</div>' + (d.doiTac ? '<div class="doi">→ ' + hl(d.doiTac, S.truong === 'doiTac' ? x.tus : x.tO) + '</div>' : ''); },
     bo: function (g, b) { var c = khac(b, 'cq'); return '<div>' + esc(c[0] || '—') + '</div>' + (c.length > 1 ? '<div class="doi">+ ' + (c.length - 1) + ' cơ quan khác</div>' : ''); } },
@@ -629,20 +629,24 @@ function layTruong(d, k) {
 /* ---------- tải dữ liệu ---------- */
 var MA_PHONG = { TCHC: 'tchc', 'KHĐT': 'khdt', KTNN: 'ktnn' };
 var DA_TAI = {}, DANG_TAI = '';                      // phòng đã tải trong lần mở này; phòng đang chờ
-try { var luuPv = (localStorage.getItem('tc2_pham_vi') || '').split('|'); if (/^(CRCK2|BHCK)$/.test(luuPv[0]) && MA_PHONG[luuPv[1]]) { S.cty = luuPv[0]; S.pb = luuPv[1]; } } catch (e) {}
-/** Tải (hoặc lấy lại) dữ liệu của công ty · phòng đang chọn rồi vẽ. */
+try { var luuPv = (localStorage.getItem('tc2_pham_vi') || '').split('|'); if (/^(CRCK2|BHCK)$/.test(luuPv[0]) && (MA_PHONG[luuPv[1]] || luuPv[1] === 'tat')) { S.cty = luuPv[0]; S.pb = luuPv[1]; } } catch (e) {}
+/** Tải (hoặc lấy lại) dữ liệu của công ty · phòng đang chọn rồi vẽ. Phòng "Tất cả" = ghép dữ liệu các phòng của công ty đó. */
 function nap() {
-  var khoa = S.cty + '|' + S.pb, ten = S.pb + ' · ' + S.cty;
+  var cty = S.cty, tat = S.pb === 'tat', phong = tat ? Object.keys(MA_PHONG) : [S.pb];
+  var khoa = cty + '|' + S.pb, ten = (tat ? 'tất cả phòng' : S.pb) + ' · ' + cty;
   $('#chonCty').value = S.cty; $('#chonPhong').value = S.pb;
   try { localStorage.setItem('tc2_pham_vi', khoa); } catch (e) {}
   DANG_TAI = khoa;
   var baoCho = function (h) { DOCS = []; BO = {}; $('#than').innerHTML = '<tr><td colspan="12"><div class="dang-tai" id="dangTai">' + h + '</div></td></tr>'; $('#rong').hidden = true; $('#moTa').textContent = ''; $('#phamVi').textContent = ''; $('#cotPhai').innerHTML = ''; $('#goiYTim').hidden = true; };
-  var xong = function (ds) { if (DANG_TAI !== khoa) return; DANG_TAI = ''; BO = {}; dung(ds); ve(); };
-  if (DA_TAI[khoa]) return xong(DA_TAI[khoa]);
-  baoCho('Đang tải dữ liệu ' + esc(ten) + '… phòng nhiều văn bản mất khoảng nửa phút.');
-  fetch(API_GOC + '/api/exec?action=taiPhong&kho=ai2&phamVi=' + S.cty.toLowerCase() + '.' + MA_PHONG[S.pb])
-    .then(function (r) { return r.json(); }).then(function (j) { if (!j.ok) throw new Error(j.loi || 'API lỗi'); DA_TAI[khoa] = doiBang(j.data, S.cty, khoa.split('|')[1]); if (DANG_TAI === khoa) xong(DA_TAI[khoa]); })
-    .catch(function (e) { if (DANG_TAI === khoa) baoCho('Không tải được dữ liệu ' + esc(ten) + ': ' + esc(e.message) + ' · <button type="button" class="lk" onclick="nap()">Thử lại</button>'); });
+  // mỗi phòng tải và nhớ riêng: đổi qua lại giữa 1 phòng và tất cả không phải tải lại phần đã có
+  var xong = function () { if (DANG_TAI !== khoa) return; DANG_TAI = ''; BO = {}; dung([].concat.apply([], phong.map(function (p) { return DA_TAI[cty + '|' + p]; }))); ve(); };
+  var thieu = phong.filter(function (p) { return !DA_TAI[cty + '|' + p]; });
+  if (!thieu.length) return xong();
+  baoCho('Đang tải dữ liệu ' + esc(ten) + '… ' + (tat ? 'nhiều văn bản nên có thể mất khoảng một phút.' : 'phòng nhiều văn bản mất khoảng nửa phút.'));
+  Promise.all(thieu.map(function (p) {
+    return fetch(API_GOC + '/api/exec?action=taiPhong&kho=ai2&phamVi=' + cty.toLowerCase() + '.' + MA_PHONG[p])
+      .then(function (r) { return r.json(); }).then(function (j) { if (!j.ok) throw new Error(p + ': ' + (j.loi || 'API lỗi')); DA_TAI[cty + '|' + p] = doiBang(j.data, cty, p); });
+  })).then(xong).catch(function (e) { if (DANG_TAI === khoa) baoCho('Không tải được dữ liệu ' + esc(ten) + ': ' + esc(e.message) + ' · <button type="button" class="lk" onclick="nap()">Thử lại</button>'); });
 }
 /** Đổi công ty / phòng: bỏ bộ lọc và dòng đang mở của phòng cũ, giữ từ khoá. */
 function doiPhamVi() {
@@ -667,7 +671,7 @@ function dung(ds) {
       phong: r.phong || 'KHĐT', cty: r.congTy || 'CRCK2', hs: '', loai1Ai: r.loai1 || '' };
   });
   var dem = {};
-  DOCS.forEach(function (d) { if (d.hoSo) { var k = d.hoSo + '|' + d.thung; (dem[k] = dem[k] || []).push(d); } });
+  DOCS.forEach(function (d) { if (d.hoSo) { var k = d.hoSo + '|' + d.thung + '|' + d.phong; (dem[k] = dem[k] || []).push(d); } });
   Object.keys(dem).forEach(function (k) {
     var ds2 = dem[k];
     if (ds2.length < 2) return;
