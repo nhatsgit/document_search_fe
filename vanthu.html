@@ -776,11 +776,11 @@ function veNgan() {
 function hangLocChung() {
   if (dangNop()) return '';
   var cn = S.tab === 'cn', sh = dangSoHoa(), an = sh || dangTimChung();   // an: hai chế độ tìm kiếm tự có ô lọc công ty
-  var chonMb = '<div class="chon-mb"><select class="o" id="mbChieu" aria-label="Loại văn thư">' + [['tat', cn ? 'Tất cả (sổ và số hóa)' : 'Tất cả văn thư'], ['den', 'Văn thư đến'], ['di', 'Văn thư đi']].concat(cn ? [['sohoa', 'Văn thư số hóa']] : []).map(function (c) {
+  var chonMb = '<div class="chon-mb"><select class="o" id="mbChieu" aria-label="Loại văn thư">' + [['tat', cn ? 'Tất cả (sổ và số hóa)' : 'Tất cả văn thư'], ['den', 'Văn thư đến'], ['di', 'Văn thư đi']].filter(function (c) { return an || coChieu(c[0]); }).concat(cn ? [['sohoa', 'Văn thư số hóa']] : []).map(function (c) {
       return '<option value="' + c[0] + '"' + ((sh ? 'sohoa' : S.chieu) === c[0] ? ' selected' : '') + '>' + c[1] + '</option>'; }).join('') + '</select>' +
     (an ? '' : '<select class="o" id="mbDv" aria-label="Đơn vị">' + DV.concat(['Tất cả']).map(function (d) {
       return '<option value="' + esc(d) + '"' + (S.dv === d ? ' selected' : '') + '>' + (d === 'Tất cả' ? 'Mọi đơn vị' : esc(d)) + '</option>'; }).join('') + '</select>') + '</div>';
-  return chonMb + '<div class="hang' + (cn ? '' : ' loc-pc') + (an ? ' loc-pc' : '') + '" style="gap:8px 16px"><div class="seg loc-pc" role="group" aria-label="Loại văn thư">' + [['tat', 'Tất cả'], ['den', 'Văn thư đến'], ['di', 'Văn thư đi']].map(function (c) {
+  return chonMb + '<div class="hang' + (cn ? '' : ' loc-pc') + (an ? ' loc-pc' : '') + '" style="gap:8px 16px"><div class="seg loc-pc" role="group" aria-label="Loại văn thư">' + [['tat', 'Tất cả'], ['den', 'Văn thư đến'], ['di', 'Văn thư đi']].filter(function (c) { return an || coChieu(c[0]); }).map(function (c) {
         return '<button class="' + (!sh && S.chieu === c[0] ? 'chon' : '') + '" data-chieu="' + c[0] + '">' + c[1] + '</button>'; }).join('') +
       (cn ? '<button class="' + (sh ? 'chon' : '') + '" data-sohoa="1">Văn thư số hóa</button>' : '') + '</div>' +
       (an ? '' : (cn ? '<div class="loc-so" id="locSo"></div>' : '') +
@@ -838,7 +838,14 @@ function veManLoc() {
     if (l && ['tat', 'den', 'di'].indexOf(l.chieu) >= 0) S.chieu = l.chieu;
   } catch (e) {}
 })();
+/** Bấm một chiều ở nơi không có ô chọn đơn vị mà đơn vị đang nhớ không có chiều đó: chuyển sang đơn vị đầu tiên có. */
+function chonDvCoChieu() { if (!coChieu(S.chieu)) S.dv = DV.filter(function (d) { return DS_SO.some(function (x) { return x.dv === d && x.chieu === S.chieu; }); })[0] || 'Tất cả'; }
+/** Đơn vị đang chọn có sổ chiều đến / đi này không. 'Tất cả', hoặc chưa tải được sổ, thì coi như có. */
+function coChieu(c) { return c === 'tat' || S.dv === 'Tất cả' || !DS_SO.length || DS_SO.some(function (x) { return x.dv === S.dv && x.chieu === c; }); }
+/** Đang chọn chiều mà đơn vị không có (nút đã ẩn): ở sổ thì sang chiều còn lại, nơi khác về Tất cả. */
+function chuanChieu() { if (!coChieu(S.chieu)) S.chieu = S.tab === 'cn' && coChieu('di') ? 'di' : S.tab === 'cn' && coChieu('den') ? 'den' : 'tat'; }
 function veTongQuan() {
+  chuanChieu();
   var mo = dsMo(), dem = function (tt) { return mo.filter(function (p) { return p.tt === tt; }).length; };
   var thangNay = new Date(BAY_GIO).getMonth();
   var banHanh = DS.filter(function (p) { return p.office === 'Có' && p.chieu === 'di' && (S.dv === 'Tất cả' || p.dv === S.dv) && new Date(p.tao).getMonth() === thangNay && layNam(p.tao) === layNam(BAY_GIO); }).length;
@@ -1566,7 +1573,7 @@ document.addEventListener('click', function (e) {
   else if (d.qtmo) { var qb = d.qtmo.split(':'); S.ngan = [qb[0], Number(qb[1])]; S.nganTu = d.qtmo; veNgan(); }
   else if (d.dongngan) { S.ngan = null; veNgan(); var vl = $('[data-qtmo="' + S.nganTu + '"]'); if (vl) vl.focus(); }
   else if (d.dv) { S.dv = d.dv; S.trang = 1; veManLoc(); }
-  else if (d.chieu) { S.soHoa = false; if (S.tab === 'cn') { khoiPhucSo(['so']); history.replaceState(null, '', '#/so'); } S.chieu = d.chieu; S.trang = 1; veManLoc(); }
+  else if (d.chieu) { S.soHoa = false; if (S.tab === 'cn') { khoiPhucSo(['so']); history.replaceState(null, '', '#/so'); } S.chieu = d.chieu; chonDvCoChieu(); S.trang = 1; veManLoc(); }
   else if (d.sohoa) { S.soHoa = true; history.replaceState(null, '', '#/so-hoa'); veManLoc(); }
   else if (d.kpi) { var tabKpi = d.kpi.split(':')[0]; if (tabKpi === 'cn') moCheDoSo(); chonTab(tabKpi); }
   else if (d.cn) { S.cn = d.cn; chonTab('cn'); }
@@ -1607,7 +1614,7 @@ document.addEventListener('change', function (e) {
   if (t.id === 'chonNam') { S.nam = Number(t.value); S.trangSo = 1; datLaiLocSo(); veSo(); }
   else if (t.id === 'mbChieu') {
     S.soHoa = t.value === 'sohoa'; S.trang = 1;
-    if (S.soHoa) history.replaceState(null, '', '#/so-hoa'); else { if (S.tab === 'cn') { khoiPhucSo(['so']); history.replaceState(null, '', '#/so'); } S.chieu = t.value; }
+    if (S.soHoa) history.replaceState(null, '', '#/so-hoa'); else { if (S.tab === 'cn') { khoiPhucSo(['so']); history.replaceState(null, '', '#/so'); } S.chieu = t.value; chonDvCoChieu(); }
     veManLoc();
   }
   else if (t.id === 'mbDv') { S.dv = t.value; S.trang = 1; veManLoc(); }
