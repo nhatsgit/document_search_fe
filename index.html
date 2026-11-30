@@ -584,7 +584,7 @@ button.kpi:hover{border-color:var(--leaf)}
 .ai-tk .tk-thanh i{display:block;height:100%;background:var(--green,#2f7a3d);border-radius:99px}
 .ai-tk .tk-so{flex:0 0 auto;white-space:nowrap}
 .ai-tk .tk-dong{flex:1 1 100%;color:var(--ink-3);font-size:12.5px}
-.ai-tk .hom-nay .tk-ngay b::after{content:" · đang chạy";color:var(--green,#2f7a3d);font-weight:500;font-size:12px}
+.ai-tk .hom-nay .tk-ngay b::after{content:" · đang đọc";color:var(--green,#2f7a3d);font-weight:500;font-size:12px}
 @media(max-width:720px){.ai-tk .tk-ngay{flex:1 1 100%}}
 .ai-loc{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .ai-loc select,.ai-loc input{padding:7px 10px;border:1px solid var(--line-2);background:var(--card);color:var(--ink);border-radius:6px;font-size:13.5px}
@@ -924,26 +924,26 @@ th{background:var(--soft);color:var(--muted);font-size:13.5px;text-transform:non
 <!-- ===================== CHẠY AI (#/ai) ===================== -->
 <section class="man-ai" id="manAi" hidden>
   <div id="aiKhoa" class="ai-khoa">
-    <h2>Chạy AI đọc hồ sơ</h2>
-    <p>Nhập mã chạy do quản trị cấp để xem tiến độ và điều khiển. Trình duyệt này sẽ nhớ mã, bấm "Đăng xuất" để quên.</p>
-    <input class="o" id="aiMaVao" type="password" autocomplete="off" placeholder="Mã chạy" aria-label="Mã chạy">
+    <h2>AI đọc hồ sơ</h2>
+    <p>Nhập mã truy cập do quản trị cấp để xem tiến độ và điều khiển. Trình duyệt này sẽ nhớ mã, bấm "Đăng xuất" để quên.</p>
+    <input class="o" id="aiMaVao" type="password" autocomplete="off" placeholder="Mã truy cập" aria-label="Mã truy cập">
     <div class="ai-loi" id="aiLoiKhoa"></div>
     <button class="btn chinh" id="aiMo" type="button">Mở</button>
   </div>
   <div id="aiNoiDung" hidden>
     <div class="ai-dau">
       <div class="ck-ph-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18"/></svg></div>
-      <div class="ai-dau-chu"><h1>Chạy AI đọc hồ sơ</h1><p>AI đọc các file PDF trong thư mục Drive của từng phòng và điền thông tin vào kho tra cứu.</p></div>
+      <div class="ai-dau-chu"><h1>AI đọc hồ sơ</h1><p>AI đọc các file PDF trong thư mục Drive của từng phòng và điền thông tin vào kho tra cứu.</p></div>
       <div class="day-nut">
         <button class="btn chinh nho" id="aiThem" type="button">+ Thêm thư mục</button>
         <button class="btn nho" id="aiThuLink" type="button">Thử một file</button>
-        <button class="btn nho" id="aiDong" type="button" title="Quên mã chạy trên trình duyệt này">Đăng xuất</button>
+        <button class="btn nho" id="aiDong" type="button" title="Quên mã truy cập trên trình duyệt này">Đăng xuất</button>
       </div>
     </div>
-    <div class="ck-tabs" id="aiTabs" role="tablist" aria-label="Nội dung Chạy AI">
+    <div class="ck-tabs" id="aiTabs" role="tablist" aria-label="Nội dung AI đọc">
       <button role="tab" data-aitab-chon="dk" class="chon" aria-selected="true">Tiến độ</button>
       <button role="tab" data-aitab-chon="nf" aria-selected="false">Nộp file mới</button>
-      <button role="tab" data-aitab-chon="ls" aria-selected="false">Lịch sử chạy</button>
+      <button role="tab" data-aitab-chon="ls" aria-selected="false">Lịch sử đọc</button>
       <button role="tab" data-aitab-chon="kh" aria-selected="false">Khoá AI <small>(quản trị)</small></button>
     </div>
     <div class="ai-muc" id="aiTienDo" data-aitab="dk">
@@ -1019,7 +1019,7 @@ th{background:var(--soft);color:var(--muted);font-size:13.5px;text-transform:non
   <span><b>Máy chủ đang khởi động</b> — lần mở đầu sau một lúc không ai dùng cần vài giây, vui lòng đợi…</span>
 </div>
 
-<script src="crck.js?v=10"></script>
+<script src="crck.js?v=11"></script>
 <script src="nop.js?v=3"></script>
 <script>
 'use strict';
@@ -1136,7 +1136,7 @@ function goi(action, thamSo, khoaHuy) {
   }, function (e) {
     choLau(-1);
     if (e.name === 'AbortError') throw e;
-    if (e instanceof TypeError) throw new Error('Không kết nối được API (' + API + '). Kiểm tra máy chủ đã chạy chưa.');
+    if (e instanceof TypeError) throw new Error('Không kết nối được API (' + API + '). Kiểm tra máy chủ đã bật chưa.');
     throw e;
   });
 }
@@ -1235,7 +1235,7 @@ function phongDangXem() {
 }
 function veTrang() {
   if (!laTrangAi()) { CRCK.chon('tracuu', TT.trang); CRCK.thuGon(TT.trang === 'tim'); }
-  if (laTrangAi()) { CRCK.chon('ai', 'ai'); CRCK.thuGon(false); CRCK.vet(['Chạy AI', 'Theo dõi, điều khiển']); }
+  if (laTrangAi()) { CRCK.chon('ai', 'ai'); CRCK.thuGon(false); CRCK.vet(['AI đọc', 'Theo dõi, điều khiển']); }
   else CRCK.vet(['Tra cứu lưu trữ', TEN_TRANG[TT.trang]]);
   $$('#tabsCon .tab').forEach(function (b) { var on = b.dataset.trang === TT.trang; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
   veChonPv();
@@ -2229,7 +2229,7 @@ function goiAi(lenh, thamSo, ma) {
     body: JSON.stringify(Object.assign({ lenh: lenh }, thamSo || {})) })
     .then(function (r) { return r.json().catch(function () { throw new Error('API trả về không phải JSON (mã ' + r.status + ')'); }); })
     .then(function (j) {
-      if (j.saiMa) throw Object.assign(new Error('Sai mã chạy'), { saiMa: true });
+      if (j.saiMa) throw Object.assign(new Error('Sai mã truy cập'), { saiMa: true });
       if (!j.ok) throw new Error(j.loi || 'Lỗi không rõ');
       return j.data;
     }, function (e) { if (e instanceof TypeError) throw new Error('Không kết nối được API'); throw e; });
@@ -2257,9 +2257,9 @@ function tok(n) { return n >= 1e6 ? NF2.format(Math.round(n / 1e4) / 100) + ' tr
 
 function hienTrangAi() {
   document.body.classList.add('che-do-ai');
-  CRCK.chon('ai', 'ai'); CRCK.thuGon(false); CRCK.vet(['Chạy AI', 'Theo dõi, điều khiển']);
+  CRCK.chon('ai', 'ai'); CRCK.thuGon(false); CRCK.vet(['AI đọc', 'Theo dõi, điều khiển']);
   $('#manAi').hidden = false;
-  document.title = 'Chạy AI - Tra cứu lưu trữ';
+  document.title = 'AI đọc - Tra cứu lưu trữ';
   try { AI.ma = localStorage.getItem('tclt_ai_ma') || ''; } catch (e) {}
   $('#aiKhoa').hidden = !!AI.ma;    // chưa có mã: hiện ngay ô nhập, khỏi để trang trắng trong lúc chờ máy chủ
   moAi();
@@ -2293,7 +2293,7 @@ function moAi() {
     clearInterval(AI.hen);
     AI.hen = setInterval(function () { if (!document.hidden && $('#aiNenHop').hidden) lamMoiAi().catch(function () {}); }, 30000);
   }).catch(function (e) {
-    if (e.saiMa) { var coMa = !!AI.ma; try { localStorage.removeItem('tclt_ai_ma'); } catch (x) {} AI.ma = ''; khoaAi(coMa ? 'Sai mã chạy' : ''); }
+    if (e.saiMa) { var coMa = !!AI.ma; try { localStorage.removeItem('tclt_ai_ma'); } catch (x) {} AI.ma = ''; khoaAi(coMa ? 'Sai mã truy cập' : ''); }
     else {   // lỗi khác (mạng, sheet): hiện ngay trên bảng, không đưa về màn nhập mã
       $('#aiKhoa').hidden = true; $('#aiNoiDung').hidden = false;
       $('#aiTrangThai').className = 'ai-tt ngat';
@@ -2348,7 +2348,7 @@ function veThongKeAi(d) {
   var homNay = new Date(Date.now() - 8 * 3600000).toISOString().slice(0, 10);
   var dm = function (iso, g) { var t = new Date(iso + 'T00:00:00Z'); return ('0' + t.getUTCDate()).slice(-2) + '/' + ('0' + (t.getUTCMonth() + 1)).slice(-2); };
   var mai = function (iso) { var t = new Date(iso + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + 1); return t.toISOString().slice(0, 10); };
-  $('#aiTkPhu').textContent = 'Mỗi ngày tính từ 15:00 đến 15:00 hôm sau (giờ VN), khớp lúc Google làm mới hạn mức · ' + so(d.soLo) + ' đợt đã chạy';
+  $('#aiTkPhu').textContent = 'Mỗi ngày tính từ 15:00 đến 15:00 hôm sau (giờ VN), khớp lúc Google làm mới hạn mức · ' + so(d.soLo) + ' đợt đã đọc';
   $('#aiTk').innerHTML = ds.length ? ds.map(function (k) {
     var x = ngay[k], dong = x.dong.map(function (e) { return esc(ten[e.dong] || ('dòng ' + (e.dong || '?'))) + ' <b>' + so(e.fileXong) + '</b> file' + (e.chiPhi ? ' (' + usd(e.chiPhi) + ')' : ''); }).join(' · ');
     return '<div' + (k === homNay ? ' class="hom-nay"' : '') + '><span class="tk-ngay"><b>' + dm(k) + '</b><small>15:00 ' + dm(k) + ' → 15:00 ' + dm(mai(k)) + '</small></span>' +
@@ -2471,7 +2471,7 @@ function batDauCho(dong, thu) {
   clearTimeout(AI.henCho);
   var vong = function () {
     if (!AI.cho) return;
-    if (Date.now() - AI.cho.tu > 1200000) { AI.cho = null; thongBao('Chưa thấy đợt đọc nào xong sau 20 phút — xem tab Lịch sử chạy'); lamMoiAi().catch(function () {}); return; }
+    if (Date.now() - AI.cho.tu > 1200000) { AI.cho = null; thongBao('Chưa thấy đợt đọc nào xong sau 20 phút — xem tab Lịch sử đọc'); lamMoiAi().catch(function () {}); return; }
     lamMoiAi().catch(function () {}).then(function () { if (AI.cho) AI.henCho = setTimeout(vong, 15000); });
   };
   veAi(AI.du);
@@ -2561,29 +2561,29 @@ function veTrangThaiAi(d) {
   var tiep = (theo.cho || []).map(function (x) { return esc(tenGon(x)); }).join(', ');
   var hang = tiep ? '<p class="mo">Xếp hàng sau đó: ' + tiep + '</p>' : '';
   if (tt === 'gui') {
-    h = '<div class="ai-tt-chu"><h2>' + (AI.cho.thu ? 'Đang thử 1 file' : 'Đang bật') + ': ' + esc(tenGon(r)) + '</h2><p>Đã gửi lệnh, chờ máy trả lời… <span data-tu="' + AI.cho.tu + '">' + Math.round((Date.now() - AI.cho.tu) / 1000) + '</span> giây</p></div>'; lop = 'chay';
+    h = '<div class="ai-tt-chu"><h2>' + (AI.cho.thu ? 'Đang thử 1 file' : 'Đang bắt đầu') + ': ' + esc(tenGon(r)) + '</h2><p>Đã gửi lệnh, chờ máy trả lời… <span data-tu="' + AI.cho.tu + '">' + Math.round((Date.now() - AI.cho.tu) / 1000) + '</span> giây</p></div>'; lop = 'chay';
   } else if (tt === 'chay') {
     var lo = loCuoiCua(d, r.dong), moiNgay = fileMoiNgay(), t = thanhTien(r);
     h = '<div class="ai-tt-chu"><h2>AI đang đọc: ' + esc(tenGon(r)) + '</h2>' + thanh() +
       (lo && lo.fileXong ? '<p class="mo">Đợt gần nhất: ' + so(lo.fileXong) + ' file trong ' + Math.max(1, Math.round(lo.giay / 60)) + ' phút.' +
         (moiNgay && t.con ? ' Mấy ngày qua đọc khoảng ' + so(moiNgay) + ' file mỗi ngày, ước còn ' + so(Math.ceil(t.con / moiNgay)) + ' ngày.' : '') + '</p>' : '') +
-      hang + '<p class="mo">Bạn có thể đóng trang, máy vẫn đọc tiếp. Số file đứng yên quá 10 phút thì bấm "Chạy lại".</p></div><div class="ai-tt-nut">' + nutAi('chayLai', r.dong, '↻ Chạy lại') + nutAi('dung', r.dong, 'Tạm dừng') + '</div>';
+      hang + '<p class="mo">Bạn có thể đóng trang, máy vẫn đọc tiếp. Số file đứng yên quá 10 phút thì bấm "Đọc lại" (máy đọc tiếp từ chỗ dừng).</p></div><div class="ai-tt-nut">' + nutAi('chayLai', r.dong, '↻ Đọc lại') + nutAi('dung', r.dong, 'Tạm dừng') + '</div>';
   } else if (tt === 'nghi') {
     var l = coLuotMoi(r);
     h = '<div class="ai-tt-chu"><h2>Đang nghỉ: đã hết lượt AI — ' + esc(tenGon(r)) + '</h2><p>' +
-      (l && l.moi ? '<b>Đã có lượt mới.</b> Bấm "Chạy tiếp" để đọc tiếp từ chỗ dừng.'
-        : 'Dừng lúc ' + lucAi(lucThongBao(r)) + '. ' + (l ? 'Lượt mới có lúc <b>' + lucAi(l.keTiep) + '</b>; sau giờ đó bấm "Chạy tiếp".' : 'Chờ lượt được làm mới rồi bấm "Chạy tiếp".')) +
-      '</p>' + thanh() + hang + '</div><div class="ai-tt-nut">' + nutAi('chay', r.dong, '▶ Chạy tiếp', l && !l.moi ? '' : 'chinh') + nutAi('dung', r.dong, 'Tạm dừng') + '</div>';
+      (l && l.moi ? '<b>Đã có lượt mới.</b> Bấm "Đọc tiếp" để đọc tiếp từ chỗ dừng.'
+        : 'Dừng lúc ' + lucAi(lucThongBao(r)) + '. ' + (l ? 'Lượt mới có lúc <b>' + lucAi(l.keTiep) + '</b>; sau giờ đó bấm "Đọc tiếp".' : 'Chờ lượt được làm mới rồi bấm "Đọc tiếp".')) +
+      '</p>' + thanh() + hang + '</div><div class="ai-tt-nut">' + nutAi('chay', r.dong, '▶ Đọc tiếp', l && !l.moi ? '' : 'chinh') + nutAi('dung', r.dong, 'Tạm dừng') + '</div>';
   } else if (tt === 'ngat') {
     var loi = /LỖI/.test(r.ketQuaCuoi) ? r.ketQuaCuoi.replace(/^[\d\- :]+LỖI:?\s*/, '').slice(0, 140) : '';
     h = '<div class="ai-tt-chu"><h2>Việc đọc đã bị ngắt — ' + esc(tenGon(r)) + '</h2><p>' + (loi ? 'Lỗi gần nhất: ' + esc(loi) + '. ' : '') +
-      (lucThongBao(r) ? 'Không chạy từ ' + lucAi(lucThongBao(r)) + '. ' : '') + 'Bấm "Chạy tiếp" để đọc tiếp từ chỗ dừng.</p>' + thanh() + hang +
-      '</div><div class="ai-tt-nut">' + nutAi('chay', r.dong, '▶ Chạy tiếp', 'chinh') + nutAi('dung', r.dong, 'Tạm dừng') + '</div>';
+      (lucThongBao(r) ? 'Ngừng đọc từ ' + lucAi(lucThongBao(r)) + '. ' : '') + 'Bấm "Đọc tiếp" để đọc tiếp từ chỗ dừng.</p>' + thanh() + hang +
+      '</div><div class="ai-tt-nut">' + nutAi('chay', r.dong, '▶ Đọc tiếp', 'chinh') + nutAi('dung', r.dong, 'Tạm dừng') + '</div>';
   } else {
     var dung = theo.dung || [], het = d.dong.length && !dung.length;
     lop = het ? 'xong' : '';
-    h = '<div class="ai-tt-chu"><h2>' + (!d.dong.length ? 'Chưa có thư mục nào' : het ? 'Đã đọc xong tất cả thư mục' : 'AI đang không chạy') + '</h2><p>' +
-      (!d.dong.length ? 'Bấm "+ Thêm thư mục" để bắt đầu.' : het ? 'Có file scan mới trong thư mục nào thì mở nhóm "Đã đọc xong" và bấm "Cập nhật và chạy tiếp" ở thư mục đó.' : 'Còn ' + so(dung.length) + ' thư mục chưa đọc hết. Bấm "Chạy" ở thư mục muốn đọc bên dưới.') + '</p></div>';
+    h = '<div class="ai-tt-chu"><h2>' + (!d.dong.length ? 'Chưa có thư mục nào' : het ? 'Đã đọc xong tất cả thư mục' : 'AI đang không đọc') + '</h2><p>' +
+      (!d.dong.length ? 'Bấm "+ Thêm thư mục" để bắt đầu.' : het ? 'Có file scan mới trong thư mục nào thì mở nhóm "Đã đọc xong" và bấm "Cập nhật và đọc tiếp" ở thư mục đó.' : 'Còn ' + so(dung.length) + ' thư mục chưa đọc hết. Bấm "Đọc" ở thư mục muốn đọc bên dưới.') + '</p></div>';
   }
   var el = $('#aiTrangThai'); el.className = 'ai-tt ' + lop; el.innerHTML = h;
 }
@@ -2608,9 +2608,9 @@ function veSoLieuAi(d) {
 function theThuMuc(d, r) {
   var tt = tinhTrang(d, r), t = thanhTien(r), phu = phuTen(d, r), tp = khoaTraPhi(r.khoaDung, r.model), l = tt === 'nghi' ? coLuotMoi(r) : null;
   var coChay = d.dong.some(function (x) { return x !== r && /^(chay|gui|cho|nghi|ngat)$/.test(tinhTrang(d, x)); });
-  var chinh = tt === 'chay' ? nutAi('chayLai', r.dong, '↻ Chạy lại') + nutAi('dung', r.dong, 'Tạm dừng') : tt === 'cho' ? nutAi('dung', r.dong, 'Bỏ khỏi hàng') : tt === 'nghi' || tt === 'ngat' ? nutAi('chay', r.dong, '▶ Chạy tiếp', tt === 'nghi' && l && !l.moi ? '' : 'chinh')
-    : tt === 'dung' ? nutAi('chay', r.dong, coChay ? 'Xếp vào hàng' : '▶ Chạy', 'chinh') + nutAi('capNhatChay', r.dong, '↻ Cập nhật và chạy tiếp')
-    : tt === 'xong' ? nutAi('capNhatChay', r.dong, '↻ Cập nhật và chạy tiếp', 'chinh') : '';
+  var chinh = tt === 'chay' ? nutAi('chayLai', r.dong, '↻ Đọc lại') + nutAi('dung', r.dong, 'Tạm dừng') : tt === 'cho' ? nutAi('dung', r.dong, 'Bỏ khỏi hàng') : tt === 'nghi' || tt === 'ngat' ? nutAi('chay', r.dong, '▶ Đọc tiếp', tt === 'nghi' && l && !l.moi ? '' : 'chinh')
+    : tt === 'dung' ? nutAi('chay', r.dong, coChay ? 'Xếp vào hàng' : '▶ Đọc', 'chinh') + nutAi('capNhatChay', r.dong, '↻ Cập nhật và đọc tiếp')
+    : tt === 'xong' ? nutAi('capNhatChay', r.dong, '↻ Cập nhật và đọc tiếp', 'chinh') : '';
   var muc = function (viec, chu, lop) { return '<button type="button"' + (lop ? ' class="' + lop + '"' : '') + ' data-ai="' + viec + '" data-dong="' + r.dong + '">' + chu + '</button>'; };
   var ban = tt === 'chay' || tt === 'gui';
   var menu = '<details class="ai-them" data-menu="' + r.dong + '"' + (AI.menu === r.dong ? ' open' : '') + '><summary class="btn nho" aria-label="Việc khác cho ' + esc(tenGon(r)) + '">⋯</summary><div>' +
@@ -2618,12 +2618,12 @@ function theThuMuc(d, r) {
     (tt === 'nghi' || tt === 'ngat' ? muc('dung', 'Tạm dừng') : '') + (r.trangThai !== 'Chạy' && !ban ? muc('xoa', 'Xoá khỏi danh sách', 'nguy') : '') + '</div></details>';
   var bq = AI.boQua ? AI.boQua[r.tab] || 0 : 0, chung = d.dong.filter(function (x) { return x.tab === r.tab; }).length;
   chung = chung > 1 ? chung : 0;
-  var ghi = tt === 'cho' ? 'Máy đọc lần lượt từ trên xuống, tới lượt sẽ tự chạy.' : tt === 'dung' && r.daXong ? 'Đang tạm dừng, bấm chạy sẽ đọc tiếp từ chỗ dừng.' : tt === 'dung' ? 'Chưa đọc file nào.' : '';
+  var ghi = tt === 'cho' ? 'Máy đọc lần lượt từ trên xuống, tới lượt máy tự đọc.' : tt === 'dung' && r.daXong ? 'Đang tạm dừng, bấm đọc sẽ tiếp tục từ chỗ dừng.' : tt === 'dung' ? 'Chưa đọc file nào.' : '';
   var ct = [['Đọc bằng', tenModel(r.model)], ['Khoá được dùng', r.khoaDung && r.khoaDung.length ? r.khoaDung.join(', ') : 'mọi khoá đang bật'], ['Giới hạn chi phí', usd(r.nganSach)],
-    ['File đọc lỗi (đã thử 2 lần)', so(r.soLoi)], ['Tab kết quả', r.tab], ['Số đợt đã chạy', so(r.soLan) + ' đợt, ' + NF2.format(r.tongPhut) + ' phút'], ['Token vào / ra', tok(r.tokVao) + ' / ' + tok(r.tokRa)],
+    ['File đọc lỗi (đã thử 2 lần)', so(r.soLoi)], ['Tab kết quả', r.tab], ['Số đợt đã đọc', so(r.soLan) + ' đợt, ' + NF2.format(r.tongPhut) + ' phút'], ['Token vào / ra', tok(r.tokVao) + ' / ' + tok(r.tokRa)],
     ['Đếm file lúc', r.demLuc ? lucAi(msVn(r.demLuc)) : 'chưa đếm'], ['Thông báo cuối', r.ketQuaCuoi ? r.ketQuaCuoi.slice(0, 300) + (r.ketQuaCuoi.length > 300 ? '…' : '') : '—'], ['Ghi chú', r.ghiChu || '—']];
   return '<article class="ai-tm ' + tt + (AI.vuaXong && AI.vuaXong.dong === r.dong && Date.now() - AI.vuaXong.luc < 1600 ? ' vua-xong' : '') + '"><div class="ai-tm-chu">' +
-    '<div class="ai-tm-ten"><h3>' + esc((TEN_PHONG_AI[r.phong] || r.phong) + ' · ' + r.congTy) + '</h3><span class="ai-pill ' + tt + '">' + (tt === 'dung' && !r.daXong ? 'Chưa chạy' : NHAN_TT[tt]) + '</span>' +
+    '<div class="ai-tm-ten"><h3>' + esc((TEN_PHONG_AI[r.phong] || r.phong) + ' · ' + r.congTy) + '</h3><span class="ai-pill ' + tt + '">' + (tt === 'dung' && !r.daXong ? 'Chưa đọc' : NHAN_TT[tt]) + '</span>' +
     (tp === null || tt === 'xong' ? '' : tp.length ? '<span class="ai-chip tp">Có thể tốn tiền</span>' : '<span class="ai-chip mp">Miễn phí</span>') + (phu ? '<small>' + esc(phu) + '</small>' : '') + '</div>' +
     '<div class="ai-tien"><i style="width:' + t.pt + '%"></i></div>' +
     '<div class="ai-tm-so"><span>' + chuFile(r) + '</span><span><b>' + so(r.soVb) + '</b> văn bản</span>' + (bq ? '<span><button type="button" data-ai="boQua" data-dong="' + r.dong + '">' + so(bq) + ' file bỏ qua (quá giới hạn)</button>' + (chung ? ' — tính chung ' + chung + ' thư mục cùng phòng' : '') + '</span>' : '') +
@@ -2638,7 +2638,7 @@ function veThuMucAi(d) {
   d.dong.forEach(function (r) { var t = tinhTrang(d, r); nhom[t === 'xong' || t === 'dung' ? t : 'lam'].push(r); });
   var khoi = function (ds) { return '<div class="ai-luoi">' + ds.map(function (r) { return theThuMuc(d, r); }).join('') + '</div>'; };
   var moXong = AI.moXong != null ? AI.moXong : !nhom.lam.length && !nhom.dung.length;
-  $('#aiDs').innerHTML = (nhom.lam.length ? '<section class="ai-nhom"><h2>Đang chạy và xếp hàng<small>' + nhom.lam.length + ' thư mục</small></h2>' + khoi(nhom.lam) + '</section>' : '') +
+  $('#aiDs').innerHTML = (nhom.lam.length ? '<section class="ai-nhom"><h2>Đang đọc và xếp hàng<small>' + nhom.lam.length + ' thư mục</small></h2>' + khoi(nhom.lam) + '</section>' : '') +
     (nhom.dung.length ? '<section class="ai-nhom"><h2>Chưa đọc xong<small>' + nhom.dung.length + ' thư mục</small></h2>' + khoi(nhom.dung) + '</section>' : '') +
     (nhom.xong.length ? '<details class="ai-nhom" id="aiNhomXong"' + (moXong ? ' open' : '') + '><summary>Đã đọc xong<small>' + nhom.xong.length + ' thư mục, bấm để ' + (moXong ? 'thu gọn' : 'xem hoặc cập nhật file mới') + '</small></summary>' + khoi(nhom.xong) + '</details>' : '');
 }
@@ -2691,35 +2691,35 @@ function hopChay(r, thu, moi) {   // moi: kết quả vừa bấm "Cập nhật"
       : tp.length ? '<div class="tien"><b>Có thể tốn tiền:</b> thư mục này được dùng khoá trả phí (' + esc(tp.join(', ')) + ').' +
         (f && soF ? ' Ước tối đa <b>' + usd(f * soF) + '</b> cho ' + so(soF) + ' file.' : '') + ' Đã chi ' + usd(r.chiPhi) + ', giới hạn ' + usd(r.nganSach) + ', chạm giới hạn thì tự dừng.' +
         (!thu && f && soF && f * soF > r.nganSach - r.chiPhi ? ' Giới hạn chỉ đủ khoảng ' + so(Math.max(0, Math.floor((r.nganSach - r.chiPhi) / f))) + ' file.' : '') + '<br>Muốn không tốn tiền: vào "Cài đặt", chỉ tích khoá miễn phí.</div>'
-      : '<div class="tien mp"><b>Không tốn tiền:</b> chỉ dùng khoá miễn phí. Hết lượt trong ngày thì máy nghỉ, qua giờ làm mới thì bấm "Chạy tiếp".</div>';
+      : '<div class="tien mp"><b>Không tốn tiền:</b> chỉ dùng khoá miễn phí. Hết lượt trong ngày thì máy nghỉ, qua giờ làm mới thì bấm "Đọc tiếp".</div>';
     var khac = !thu && AI.du.dong.filter(function (x) { return x !== r && x.dangKhoa; })[0];
     $('.hop-con', h).innerHTML = thu ? 'Máy đọc 1 file trong thư mục, mất khoảng 1 phút. Xong bấm "Xem kết quả" để kiểm tra.'
       : (con == null ? 'Chưa đếm số file trong Drive, đợt đầu sẽ đếm.' : 'Còn <b>' + so(con) + '</b> file cần đọc.') +
-        (khac ? '<br>Máy đang đọc ' + esc(tenGon(khac)) + (r.dong < khac.dong ? '. Thư mục này đứng trên nên máy chuyển sang đọc nó từ đợt kế tiếp.' : '. Thư mục này xếp hàng, tới lượt sẽ tự chạy.') : '');
+        (khac ? '<br>Máy đang đọc ' + esc(tenGon(khac)) + (r.dong < khac.dong ? '. Thư mục này đứng trên nên máy chuyển sang đọc nó từ đợt kế tiếp.' : '. Thư mục này xếp hàng, tới lượt máy tự đọc.') : '');
     $('.hop-tien', h).innerHTML = tien;
   };
-  moHopAi('<h3>' + (thu ? 'Thử 1 file' : 'Chạy') + ' · ' + esc(tenGon(r)) + '</h3>' +
+  moHopAi('<h3>' + (thu ? 'Thử 1 file' : 'Đọc') + ' · ' + esc(tenGon(r)) + '</h3>' +
     (moi ? '<div class="uoc" style="font-weight:600">Thư mục có ' + so(moi.tongDrive) + ' file, ' + so(moi.conLai) + ' file chưa đọc.</div>' : '') +
     (thu ? '' : '<label class="chk"><input type="checkbox" id="hopTatCa"' + (r.tatCa || moi ? ' checked' : '') + '> Đọc tất cả file trong thư mục' +
       (r.tongDrive != null ? ' (' + so(r.tongDrive) + ' file)' : '') + (r.tatCa ? '' : ' — hiện đặt ' + so(r.soFile) + ' file') + '</label>') +
     '<div class="uoc hop-con"></div><div class="hop-tien"></div>' +
     '<details class="nang-cao"><summary>Nâng cao: chọn model AI</summary><label>Model' + chonModelHtml('hopModel', r.model) + '</label></details>' +
-    (NHAP_LAI_MA ? '<label>Nhập mã chạy để xác nhận<input class="o" id="hopMa" type="password" autocomplete="off" placeholder="Mã chạy"></label>' : '') +
+    (NHAP_LAI_MA ? '<label>Nhập mã truy cập để xác nhận<input class="o" id="hopMa" type="password" autocomplete="off" placeholder="Mã truy cập"></label>' : '') +
     '<div class="ai-loi"></div>' +
-    '<div class="hang"><button class="btn" data-hop="huy" type="button">Huỷ</button><button class="btn chinh" data-hop="ok" type="button">' + (thu ? 'Chạy thử' : '▶ Chạy') + '</button></div>',
+    '<div class="hang"><button class="btn" data-hop="huy" type="button">Huỷ</button><button class="btn chinh" data-hop="ok" type="button">' + (thu ? 'Đọc thử' : '▶ Đọc') + '</button></div>',
     function (h) {
       veUoc(h);
       $('#hopModel', h).onchange = function () { veUoc(h); };
       if ($('#hopTatCa', h)) $('#hopTatCa', h).onchange = function () { veUoc(h); };
       var gui = function () {
         var ma = NHAP_LAI_MA ? $('#hopMa', h).value : AI.ma;
-        if (!ma) return baoLoiHop(h, 'Nhập mã chạy');
+        if (!ma) return baoLoiHop(h, 'Nhập mã truy cập');
         var nutOk = $('[data-hop="ok"]', h), chuNut = nutOk.textContent;
         nutOk.disabled = true; nutOk.classList.add('dang-gui'); nutOk.textContent = thu ? 'Đang gửi…' : 'Đang bật…';
         var tc = !thu && $('#hopTatCa', h).checked;
         var doiSo = !thu && tc !== !!r.tatCa ? goiAi('capNhat', { dong: r.dong, soFile: tc ? 'Tất cả' : Math.max(r.soFile || 100, 1) }, ma) : Promise.resolve();
         doiSo.then(function () { return goiAi(thu ? 'thu' : 'chay', { dong: r.dong, model: $('#hopModel', h).value }, ma); }).then(function (kq) {
-          dongHopAi(); thongBao(thu ? 'Đã gửi lệnh thử 1 file của ' + tenGon(r) : 'Đã bật chạy ' + tenGon(r));
+          dongHopAi(); thongBao(thu ? 'Đã gửi lệnh thử 1 file của ' + tenGon(r) : 'Đã bắt đầu đọc ' + tenGon(r));
           batDauCho(r.dong, thu);
         }, function (e) { nutOk.disabled = false; nutOk.classList.remove('dang-gui'); nutOk.textContent = chuNut; baoLoiHop(h, e.message); });
       };
@@ -2769,7 +2769,7 @@ function hopThuLink() {
     '<label>Model' + chonModelHtml('hopModel', AI.du.modelMacDinh) + '</label>' +
     '<div class="uoc">Mất khoảng 30–90 giây · ước tính ' + (uocPhiFile(AI.du.modelMacDinh) != null ? usd(uocPhiFile(AI.du.modelMacDinh)) : '—') + '</div>' +
     '<div class="ai-loi"></div><div id="hopKq"></div>' +
-    '<div class="hang"><button class="btn" data-hop="huy" type="button">Đóng</button><button class="btn chinh" data-hop="ok" type="button">▶ Chạy thử</button></div>',
+    '<div class="hang"><button class="btn" data-hop="huy" type="button">Đóng</button><button class="btn chinh" data-hop="ok" type="button">▶ Đọc thử</button></div>',
     function (h) {
       $('#hopModel', h).onchange = function () { var u = uocPhiFile(this.value); $('.uoc', h).textContent = 'Mất khoảng 30–90 giây · ước tính ' + (u != null ? usd(u) : '—'); };
       var chay = function () {
@@ -2781,7 +2781,7 @@ function hopThuLink() {
         AI.dangThuLink = true;
         $('#hopKq', h).innerHTML = '<div class="dang-doc">Đang tải file và gửi Gemini… <span data-tu-hop="' + tu + '">0</span> giây</div>';
         var dem = setInterval(function () { var e = $('[data-tu-hop]', h); if (e) e.textContent = Math.round((Date.now() - tu) / 1000); else clearInterval(dem); }, 1000);
-        var xong = function () { clearInterval(dem); AI.dangThuLink = false; nut.disabled = false; nut.classList.remove('dang-gui'); nut.textContent = '▶ Chạy lại'; };
+        var xong = function () { clearInterval(dem); AI.dangThuLink = false; nut.disabled = false; nut.classList.remove('dang-gui'); nut.textContent = '▶ Đọc lại'; };
         goiAi('thuLink', { link: link, model: $('#hopModel', h).value, congTy: $('#hopCongTy', h).value, phong: $('#hopPhong', h).value })
           .then(function (kq) { xong(); $('#aiHop').classList.add('hop-rong'); $('#hopKq', h).innerHTML = veKqThuLink(kq); lamMoiAi().catch(function () {}); },
             function (e) { xong(); $('#hopKq', h).innerHTML = ''; baoLoiHop(h, e.message); });
@@ -2840,14 +2840,14 @@ function hopThem() {
         $('#hopNhanLink', h).hidden = this.value !== '__tay';
         if (t) {   // điền sẵn theo thư mục đã lưu
           $('#hopThuMuc', h).value = t.id; $('#hopCongTy', h).value = t.congTy; $('#hopPhong', h).value = t.phong; $('#hopTab', h).value = t.tab;
-          baoLoiHop(h, t.dong ? 'Thư mục này đã có ở dòng ' + t.dong + ' — thêm nữa sẽ chạy lại từ đầu vào tab khác.' : '');
+          baoLoiHop(h, t.dong ? 'Thư mục này đã có ở dòng ' + t.dong + ' — thêm nữa sẽ đọc lại từ đầu vào tab khác.' : '');
         } else if (this.value === '__tay') { $('#hopThuMuc', h).value = ''; $('#hopTab', h).value = ''; baoLoiHop(h, ''); $('#hopThuMuc', h).focus(); }
       };
       $('[data-hop="ok"]', h).onclick = function () {
         if (!$('#hopThuMuc', h).value.trim()) return baoLoiHop(h, 'Chọn thư mục có sẵn hoặc dán link thư mục Drive');
         goiAi('them', { thuMuc: $('#hopThuMuc', h).value, congTy: $('#hopCongTy', h).value, phong: $('#hopPhong', h).value, model: $('#hopModel', h).value,
           soFile: giaTriSoFile(h), nganSach: Number($('#hopNs', h).value), tab: $('#hopTab', h).value, ghiChu: $('#hopGhiChu', h).value, khoaDung: giaTriKhoa(h) })
-          .then(function () { dongHopAi(); thongBao('Đã thêm thư mục. Bấm "Chạy" ở thư mục đó để bắt đầu đọc.'); lamMoiAi(); }, function (e) { baoLoiHop(h, e.message); });
+          .then(function () { dongHopAi(); thongBao('Đã thêm thư mục. Bấm "Đọc" ở thư mục đó để bắt đầu.'); lamMoiAi(); }, function (e) { baoLoiHop(h, e.message); });
       };
     });
 }
@@ -2926,7 +2926,7 @@ function napKetQuaAi() {
 function ganSuKienAi() {
   var moKhoa = function () {
     var ma = $('#aiMaVao').value;
-    if (!ma) return khoaAi('Nhập mã chạy');
+    if (!ma) return khoaAi('Nhập mã truy cập');
     AI.ma = ma;
     try { localStorage.setItem('tclt_ai_ma', ma); } catch (e) {}
     $('#aiMaVao').value = '';
@@ -2976,8 +2976,8 @@ function ganSuKienAi() {
       }, function (e) { thongBao(e.message); veTienDo(); }); }
     else if (v === 'chayLai') { b.disabled = true; b.textContent = 'Đang gửi…';
       goiAi('chay', { dong: r.dong }).then(function (kq) {
-        if (kq.dangDoc) thongBao('Máy vẫn đang đọc ' + tenGon(r) + ', không cần chạy lại. Nếu máy đã ngưng thật, khoảng 5 phút nữa bấm lại là chạy.');
-        else { thongBao('Đã chạy lại ' + tenGon(r)); batDauCho(r.dong, false); }
+        if (kq.dangDoc) thongBao('Máy vẫn đang đọc ' + tenGon(r) + ', chưa cần đọc lại. Nếu máy đã ngưng thật, khoảng 5 phút nữa bấm lại là đọc tiếp.');
+        else { thongBao('Đã bắt đầu đọc tiếp ' + tenGon(r)); batDauCho(r.dong, false); }
         lamMoiAi().catch(function () {});
       }, function (e) { thongBao(e.message); lamMoiAi().catch(function () {}); }); }
     else if (v === 'sua') hopSua(r);
@@ -2985,9 +2985,9 @@ function ganSuKienAi() {
     else if (v === 'boQua') moKetQuaAi(r, 'bo_qua');
     else if (v === 'dem') { thongBao('Đang đếm file trong Drive…');
       goiAi('demFile', { dong: r.dong }).then(function (kq) { thongBao(kq.thongBao); lamMoiAi(); }, function (e) { thongBao(e.message); }); }
-    else if (v === 'dung') hopXacNhan('Tạm dừng ' + tenGon(r), 'Đợt đang đọc (nếu có) sẽ làm xong rồi ngừng. Bấm Chạy để đọc tiếp từ chỗ dừng.', 'Tạm dừng',
+    else if (v === 'dung') hopXacNhan('Tạm dừng ' + tenGon(r), 'Đợt đang đọc (nếu có) sẽ làm xong rồi ngừng. Bấm Đọc để tiếp tục từ chỗ dừng.', 'Tạm dừng',
       function () { return goiAi('dung', { dong: r.dong }).then(function () { return { thongBao: 'Đã tạm dừng ' + tenGon(r) }; }); });
-    else if (v === 'xoa') hopXacNhan('Xoá ' + tenGon(r) + ' khỏi danh sách', 'Chỉ bỏ thư mục khỏi danh sách chạy. Kết quả đã đọc (tab <b>' + esc(r.tab) + '</b>) vẫn giữ nguyên.', 'Xoá',
+    else if (v === 'xoa') hopXacNhan('Xoá ' + tenGon(r) + ' khỏi danh sách', 'Chỉ bỏ thư mục khỏi danh sách đọc. Kết quả đã đọc (tab <b>' + esc(r.tab) + '</b>) vẫn giữ nguyên.', 'Xoá',
       function () { return goiAi('xoa', { dong: r.dong }).then(function () { return { thongBao: 'Đã xoá ' + tenGon(r) + ' khỏi danh sách' }; }); });
   });
   // nhớ phần đang mở để lần tự làm mới sau không đóng lại
