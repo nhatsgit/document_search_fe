@@ -1,5 +1,5 @@
 /* =====================================================================
-   Văn thư › Chức năng › Nộp hồ sơ: đưa file PDF (từ máy hoặc link Drive riêng) vào thư mục chung của phòng,
+   Nộp hồ sơ (Văn thư › Chức năng, và tab "Nộp file mới" của trang Chạy AI): đưa file PDF (từ máy hoặc link Drive riêng) vào thư mục chung của phòng,
    AI đọc ngay, xem kết quả. Máy chủ: /api/nop (document_search_api/lib/nop.js).
    Khung nằm ngoài #man nên vẽ lại trang không làm mất file đang tải.
    ===================================================================== */
@@ -160,11 +160,11 @@
     if (dangGo && $n('#nopLink')) { $n('#nopLink').focus(); $n('#nopLink').setSelectionRange(vt, vt); }
   }
 
-  function dung() {
+  function dung(cha) {   // cha: nơi đặt khung; bỏ trống thì đặt cạnh #man của trang Văn thư
     khung = document.createElement('div'); khung.id = 'khungNop'; khung.className = 'nop';
     khung.innerHTML = '<section class="the nop-tren"><div class="nop-pv" id="nopPv"></div><div id="nopGui"></div><div id="nopTai"></div><div id="nopBao" role="status"></div></section>' +
       '<div class="nop-dau"><h3>Hồ sơ đã nộp</h3><button type="button" class="nut" data-nop="tailai">Tải lại</button></div><div id="nopDs"></div>';
-    document.getElementById('man').parentNode.appendChild(khung);
+    (cha || document.getElementById('man').parentNode).appendChild(khung);
     khung.addEventListener('change', function (e) {
       var t = e.target;
       if (t.id === 'nopCt' || t.id === 'nopPb') { N[t.id === 'nopCt' ? 'ct' : 'pb'] = t.value; N.bao = []; try { localStorage.setItem('vt_nop_pv', N.ct + '|' + N.pb); } catch (x) {} ve(); }
@@ -193,12 +193,13 @@
   }
 
   window.NOPHOSO = {
-    hien: function (co) {
+    hien: function (co, cha) {
       if (!co) { if (khung) khung.hidden = true; clearInterval(henTai); henTai = null; return; }
       var moLai = !khung || khung.hidden;
-      if (!khung) dung();
+      if (!khung) dung(cha);
       khung.hidden = false;
-      clearTimeout(window._tgCao); document.getElementById('man').style.minHeight = '';
+      var man = document.getElementById('man');
+      if (man) { clearTimeout(window._tgCao); man.style.minHeight = ''; }
       ve();
       if (moLai) napDs();
       // người khác nộp hoặc file đang đọc ở máy khác: làm mới mỗi 30 giây khi còn file chưa xong

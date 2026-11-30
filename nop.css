@@ -51,3 +51,12 @@
   .nop-pv .nop-nhan{flex:1 1 0}
   .nop-pv select{min-width:0;width:100%}
 }
+/* trong trang Chạy AI (nút ở đó kiểu .btn nên khai thêm .nut, .seg cho khung này) */
+.man-ai .nop{margin-top:0}
+.man-ai .nop .nut{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:8px 14px;border:1px solid var(--border-strong);border-radius:8px;background:var(--mau-card);color:var(--mau-ink);font:500 13.5px var(--font);white-space:nowrap;cursor:pointer}
+.man-ai .nop .nut.chinh{border-color:var(--brand);background:var(--brand);color:#fff;font-weight:600}
+.man-ai .nop .nut:disabled{opacity:.55;cursor:not-allowed}
+.man-ai .nop .seg{display:flex;gap:4px;padding:4px;border-radius:10px;background:var(--gray-bg)}
+.man-ai .nop .seg button{min-height:36px;padding:8px 14px;border:0;border-radius:8px;background:transparent;color:var(--ink-phu);font:500 13.5px var(--font);cursor:pointer}
+.man-ai .nop .seg button.chon{background:var(--mau-card);color:var(--brand-700);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.man-ai .nop textarea.o{min-height:88px}

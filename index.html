@@ -17,6 +17,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Khmer:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="crck.css?v=10">
+<link rel="stylesheet" href="nop.css?v=3">
 <script>
 /* Mặc định giao diện SÁNG (không theo chế độ tối của máy); chỉ tối khi người dùng tự bấm nút ◐. Áp trước khi vẽ trang để không nháy màu. */
 (function () {
@@ -572,7 +573,7 @@ button.kpi:hover{border-color:var(--leaf)}
 .ai-nk>div:last-child{border-bottom:none}
 .ai-nk code{font-family:ui-monospace,Consolas,monospace;font-size:12px;color:var(--ink)}
 .ai-nk .loi{color:var(--clay)}
-#aiNoiDung[data-tab="dk"] [data-aitab]:not([data-aitab="dk"]),#aiNoiDung[data-tab="ls"] [data-aitab]:not([data-aitab="ls"]),#aiNoiDung[data-tab="kh"] [data-aitab]:not([data-aitab="kh"]){display:none}
+#aiNoiDung[data-tab="dk"] [data-aitab]:not([data-aitab="dk"]),#aiNoiDung[data-tab="nf"] [data-aitab]:not([data-aitab="nf"]),#aiNoiDung[data-tab="ls"] [data-aitab]:not([data-aitab="ls"]),#aiNoiDung[data-tab="kh"] [data-aitab]:not([data-aitab="kh"]){display:none}
 #aiTabs{margin:4px 0 14px}
 .ai-tk>div{align-items:center;gap:6px 14px}
 .ai-tk .tk-ngay{flex:0 0 150px;color:var(--ink)}
@@ -941,6 +942,7 @@ th{background:var(--soft);color:var(--muted);font-size:13.5px;text-transform:non
     </div>
     <div class="ck-tabs" id="aiTabs" role="tablist" aria-label="Nội dung Chạy AI">
       <button role="tab" data-aitab-chon="dk" class="chon" aria-selected="true">Tiến độ</button>
+      <button role="tab" data-aitab-chon="nf" aria-selected="false">Nộp file mới</button>
       <button role="tab" data-aitab-chon="ls" aria-selected="false">Lịch sử chạy</button>
       <button role="tab" data-aitab-chon="kh" aria-selected="false">Khoá AI <small>(quản trị)</small></button>
     </div>
@@ -967,6 +969,7 @@ th{background:var(--soft);color:var(--muted);font-size:13.5px;text-transform:non
         <tbody id="aiThanKq"></tbody></table></div>
       <div class="phan-trang" id="aiPhanTrang"></div>
     </div>
+    <div class="ai-muc" id="aiNop" data-aitab="nf"></div>
     <div class="ai-muc" data-aitab="ls">
       <div class="ai-muc-dau"><h2>Theo ngày</h2><span class="phu" id="aiTkPhu"></span></div>
       <div class="ai-nk ai-tk" id="aiTk"><div>Đang tải…</div></div>
@@ -1017,6 +1020,7 @@ th{background:var(--soft);color:var(--muted);font-size:13.5px;text-transform:non
 </div>
 
 <script src="crck.js?v=10"></script>
+<script src="nop.js?v=3"></script>
 <script>
 'use strict';
 /* =====================================================================
@@ -2259,10 +2263,12 @@ function hienTrangAi() {
   try { AI.ma = localStorage.getItem('tclt_ai_ma') || ''; } catch (e) {}
   $('#aiKhoa').hidden = !!AI.ma;    // chưa có mã: hiện ngay ô nhập, khỏi để trang trắng trong lúc chờ máy chủ
   moAi();
+  capNhatNop();
 }
 function anTrangAi() {
   document.body.classList.remove('che-do-ai');
   $('#manAi').hidden = true;
+  NOPHOSO.hien(false);
   clearInterval(AI.hen); AI.hen = null;
   clearTimeout(AI.henCho); AI.cho = null;
   dongHopAi();
@@ -2270,6 +2276,7 @@ function anTrangAi() {
 function khoaAi(loi) {
   clearInterval(AI.hen); AI.hen = null;
   $('#aiKhoa').hidden = false; $('#aiNoiDung').hidden = true;
+  capNhatNop();
   $('#aiLoiKhoa').textContent = loi || '';
   setTimeout(function () { $('#aiMaVao').focus(); }, 50);
 }
@@ -2282,6 +2289,7 @@ function moAi() {
   var quaLau = new Promise(function (_, loi) { setTimeout(function () { loi(new Error('Máy chủ chưa phản hồi sau 60 giây')); }, 60000); });
   return Promise.race([lamMoiAi(), quaLau]).then(function () {
     $('#aiKhoa').hidden = true; $('#aiNoiDung').hidden = false;
+    capNhatNop();
     clearInterval(AI.hen);
     AI.hen = setInterval(function () { if (!document.hidden && $('#aiNenHop').hidden) lamMoiAi().catch(function () {}); }, 30000);
   }).catch(function (e) {
@@ -2294,15 +2302,21 @@ function moAi() {
     }
   });
 }
-/* 3 tab của trang Chạy AI: Tiến độ · Lịch sử chạy · Khoá AI (nhớ tab đang xem) */
+/* 4 tab của trang Chạy AI: Tiến độ · Nộp file mới · Lịch sử chạy · Khoá AI (nhớ tab đang xem) */
+/** Khung nộp file (nop.js) chỉ mở, và chỉ gọi máy chủ, khi đang xem đúng tab đó. */
+function capNhatNop() {
+  var nd = document.getElementById('aiNoiDung');
+  NOPHOSO.hien(laTrangAi() && !nd.hidden && nd.getAttribute('data-tab') === 'nf', document.getElementById('aiNop'));
+}
 (function () {
-  var nd = document.getElementById('aiNoiDung'), tabs = document.getElementById('aiTabs'), HOP = ['dk', 'ls', 'kh'];
+  var nd = document.getElementById('aiNoiDung'), tabs = document.getElementById('aiTabs'), HOP = ['dk', 'nf', 'ls', 'kh'];
   if (!nd || !tabs) return;
   function chon(t) {
     if (HOP.indexOf(t) < 0) t = 'dk';
     nd.setAttribute('data-tab', t);
     Array.prototype.forEach.call(tabs.children, function (b) { var on = b.getAttribute('data-aitab-chon') === t; b.classList.toggle('chon', on); b.setAttribute('aria-selected', on); });
     try { localStorage.setItem('ai_tab', t); } catch (e) {}
+    capNhatNop();
   }
   window.nd_tab = function () { return nd.getAttribute('data-tab'); };
   tabs.addEventListener('click', function (e) { var b = e.target.closest('[data-aitab-chon]'); if (b) { chon(b.getAttribute('data-aitab-chon')); if (b.getAttribute('data-aitab-chon') === 'ls' && AI.du) napThongKeAi(false); } });
