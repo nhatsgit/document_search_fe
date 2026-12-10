@@ -505,7 +505,7 @@ dl.tt{font-size:14px;gap:7px 12px;grid-template-columns:132px minmax(0,1fr)}
 
 <script src="crck.js?v=11"></script>
 <script src="lich.js?v=14"></script>
-<script src="tim_chung.js?v=4"></script>
+<script src="tim_chung.js?v=5"></script>
 <script src="nop.js?v=3"></script>
 <script>
 'use strict';
@@ -1416,12 +1416,17 @@ document.addEventListener('change', function (e) {
 document.addEventListener('input', function (e) {
   var id = e.target.dataset && e.target.dataset.svo;
   if (!id) return;
-  var vt = e.target.selectionStart;
   S.cotSo = S.cotSo || {}; if (e.target.value) S.cotSo[id] = e.target.value; else delete S.cotSo[id];
-  S.trangSo = 1; veDsSoVb();
-  var o = document.querySelector('[data-svo="' + id + '"]');
-  if (o) { o.focus(); try { o.setSelectionRange(vt, vt); } catch (x) {} }
+  S.trangSo = 1;
+  clearTimeout(HEN_GO);
+  HEN_GO = setTimeout(function () {   // vẽ lại sau khi ngừng gõ, giữ ô đang gõ và vị trí con trỏ
+    var cu = document.querySelector('[data-svo="' + id + '"]'), vt = cu ? cu.selectionStart : 0, dangGo = cu && document.activeElement === cu;
+    veDsSoVb();
+    var o = document.querySelector('[data-svo="' + id + '"]');
+    if (o && dangGo) { o.focus(); try { o.setSelectionRange(vt, vt); } catch (x) {} }
+  }, 150);
 });
+var HEN_GO = null;
 document.addEventListener('wheel', function (e) {
   var k = document.getElementById('noiSo');
   if (e.deltaY <= 0 || !k || !k.classList.contains('co-ds') || !k.contains(e.target) || getComputedStyle(k).position !== 'sticky') return;
@@ -1607,7 +1612,8 @@ document.addEventListener('keydown', function (e) {
 document.addEventListener('input', function (e) {
   var t = e.target;
   if (t.id === 'oTim') { S.q = t.value; S.trang = 1; var vt = t.selectionStart; veNoiTab(); var o = $('#oTim'); o.focus(); o.setSelectionRange(vt, vt); }
-  else if (t.id === 'oTimSoVb') { S.qSoVb = t.value; S.trangSo = 1; veDsSoVb(); veGoiYSo(); }
+  // Gõ nhanh: vẽ lại danh sách sau khi ngừng gõ 150 ms (mỗi lần vẽ bảng sổ lớn mất 70–230 ms, vẽ theo từng phím thì giật)
+  else if (t.id === 'oTimSoVb') { S.qSoVb = t.value; S.trangSo = 1; veGoiYSo(); clearTimeout(HEN_GO); HEN_GO = setTimeout(veDsSoVb, 150); }
 });
 document.addEventListener('change', function (e) {
   var t = e.target;

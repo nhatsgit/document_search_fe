@@ -232,7 +232,7 @@
       '<label class="tc-nhan">Năm<select class="o" id="tcNam">' + chon([['', 'Mọi năm']].concat(nam.map(function (x) { return [String(x), String(x)]; })), T.nam) + '</select></label>' +
       '<div class="tc-nhan tc-lon"><label for="tcQ">Tìm văn bản</label><div class="tc-o"><select id="tcTruong" aria-label="Tìm trong trường">' + chon(TRUONG, T.truong) + '</select>' +
       '<input id="tcQ" type="search" autocomplete="off" placeholder="Số ký hiệu, trích yếu, cơ quan, đối tác…"></div></div></div>' +
-      '<div class="tc-goi">Tìm cùng lúc trong sổ văn thư và kho số hóa. Gõ không dấu cũng được; đặt "cụm từ" trong ngoặc kép để khớp nguyên cụm. Số hóa: dữ liệu AI 2.0 của TCHC, KHĐT, KTNN (chưa có TCKT).</div></section>' +
+      '<div class="tc-goi">Tìm cùng lúc trong sổ văn thư và kho số hóa. Gõ không dấu cũng được; đặt "cụm từ" trong ngoặc kép để khớp nguyên cụm. Số hóa: dữ liệu AI 2.0 của TCHC, KHĐT, KTNN, TCKT.</div></section>' +
       '<div class="tc-thanh"><span class="tc-dem" id="tcDem" role="status"></span><span class="tc-ghi" id="tcGhi" role="status"></span><select class="o" id="tcSx" aria-label="Sắp xếp"><option value="lq">Liên quan nhất</option><option value="moi">Mới nhất</option><option value="cu">Cũ nhất</option></select></div>' +
       '<div id="tcKq"></div><div id="tcXem"></div>';
     document.getElementById('man').parentNode.appendChild(khung);
@@ -287,4 +287,10 @@
       locSo(); timKho();
     }
   };
+
+  // Máy chủ chỉ nạp kho số hóa (vài giây) khi có người tìm lần đầu: mở trang là gọi trước một lần nhỏ,
+  // để lúc gõ tìm kho đã sẵn sàng. Lỗi thì bỏ qua.
+  window.addEventListener('load', function () {
+    setTimeout(function () { fetch(API + '?action=timKiem&kho=ai2&trang=1&co=1').catch(function () {}); }, 1500);
+  });
 })();
