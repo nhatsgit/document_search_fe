@@ -416,6 +416,9 @@ a{color:var(--brand-700)}a:hover{color:var(--brand)}
 .lc-nd{flex:1;min-width:0;overflow-wrap:anywhere}
 .lc-so{flex:none;font-size:12px;color:var(--chu-4);text-align:right;white-space:nowrap}
 .lc-ly{flex:0 0 190px;font-size:12px;color:var(--xanh);text-align:right}
+.ds-lc.cuon{max-height:min(58vh,560px);overflow-y:auto;overscroll-behavior:contain;padding-right:4px}
+.pt-lc{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 10px;margin-top:10px;padding-top:10px;border-top:1px solid var(--vien);font-size:13px;color:var(--chu-3)}
+.pt-lc .nut[disabled]{opacity:.45;cursor:default}
 .lc-moc{padding:6px;text-align:center;font-size:12.5px;font-weight:600;color:var(--xanh)}
 @media (max-width:720px){.lc{flex-wrap:wrap}.lc-tep,.lc-ly{flex:1 1 100%;text-align:left}}
 </style>
@@ -766,17 +769,24 @@ function htmlLanCan(docs, n) {
   var T = dsTep(), k = docs.map(function (d) { return T.viTri[d.driveId || d.id]; }).filter(function (x) { return x !== undefined; });
   if (!k.length) return '<span style="color:var(--chu-3)">Không xác định được vị trí scan.</span>';
   var tu = Math.min.apply(null, k), den = Math.max.apply(null, k), nay = {}; docs.forEach(function (d) { nay[d.driveId || d.id] = 1; });
+  var N = T.tep.length, lech = S.lcLech || 0, a = Math.max(0, Math.min(tu - n + lech, N - 1)), z = Math.min(N, Math.max(den + 1 + n + lech, a + 1)), coNay = a <= den && z > tu;
   var dong = function (t, la) {
     var d = t.ds[0], bo = d.hs ? BO[d.hs] : null;
     return '<button type="button" class="lc' + (la ? ' nay' : '') + '" data-ct="' + esc(d.id) + '" data-tab-mo="scan"' + (la ? ' aria-current="true"' : '') + '><span class="lc-tep">' + esc(d.file || '—') + '<small>' + esc(moTaScan(d.file)) + '</small></span>' +
       '<span class="lc-nd"><b>' + esc(d.loai + (d.so ? ' ' + d.so : '')) + '</b> ' + esc(d.trich) + (bo ? '<small>Bộ: ' + esc(bo.ten) + '</small>' : '') + '</span><span class="lc-so">' + t.ds.length + ' văn bản' + (la ? '<br><b>đang xem</b>' : '') + '</span></button>';
   };
   var h = '<p class="lc-ghi">Theo thứ tự máy scan (thùng · máy · ngày scan · số thứ tự trong tên file), trong phạm vi ' + esc(S.cty + ' · ' + (S.pb === 'tat' ? 'tất cả phòng' : S.pb)) + ' đang tải. Bấm một file để xem chi tiết.</p>';
-  var truoc = T.tep.slice(Math.max(0, tu - n), tu), sau = T.tep.slice(den + 1, den + 1 + n);
-  h += truoc.length ? truoc.map(function (t) { return dong(t); }).join('') : '<div class="lc-ghi" style="text-align:center">Không có file nào trước.</div>';
-  h += den - tu < 3 ? T.tep.slice(tu, den + 1).map(function (t) { return dong(t, nay[t.id]); }).join('') : '<div class="lc-moc">— ' + (den - tu + 1) + ' file của bộ đang xem —</div>';
-  h += sau.length ? sau.map(function (t) { return dong(t); }).join('') : '<div class="lc-ghi" style="text-align:center">Không có file nào sau.</div>';
-  return '<div class="ds-lc">' + h + '</div>';
+  var truoc = T.tep.slice(a, Math.min(z, tu)), sau = T.tep.slice(Math.max(a, den + 1), z), ds = '';
+  if (!truoc.length && coNay && a === 0) ds += '<div class="lc-ghi" style="text-align:center">Không có file nào trước.</div>';
+  ds += truoc.map(function (t) { return dong(t); }).join('');
+  if (coNay) ds += den - tu < 3 ? T.tep.slice(Math.max(a, tu), Math.min(z, den + 1)).map(function (t) { return dong(t, nay[t.id]); }).join('') : '<div class="lc-moc">— ' + (den - tu + 1) + ' file của bộ đang xem —</div>';
+  ds += sau.map(function (t) { return dong(t); }).join('');
+  if (!sau.length && coNay && z >= N) ds += '<div class="lc-ghi" style="text-align:center">Không có file nào sau.</div>';
+  var nut = function (du, chu, tat, chinh) { return '<button type="button" class="nut' + (chinh ? ' chinh' : '') + '" ' + du + (tat ? ' disabled' : '') + '>' + chu + '</button>'; };
+  var pt = '<div class="pt-lc">' + nut('data-lc-lech="' + (lech - 20) + '"', '‹ 20 file trước', a <= 0) +
+    '<span>File ' + soVN(a + 1) + '–' + soVN(z) + ' / ' + soVN(N) + (coNay ? '' : ' · <b>đang ở ' + (lech < 0 ? 'phía trước' : 'phía sau') + ' file đang xem</b>') + '</span>' +
+    (lech ? nut('data-lc-lech="0"', 'Về file đang xem', false, true) : '') + nut('data-lc-lech="' + (lech + 20) + '"', '20 file sau ›', z >= N) + '</div>';
+  return h + '<div class="ds-lc cuon">' + ds + '</div>' + pt;
 }
 /* ---------- bộ hồ sơ có thể liên quan (trong phạm vi đang tải): tên giống, cùng đối tác / cơ quan, gần ngày, cùng thùng ---------- */
 var DF_BO = null, DF_BO_CUA = null;
@@ -806,8 +816,12 @@ function htmlLienQuan(ten, docs, boMa) {
   });
   ra.sort(function (x, y) { return y.diem - x.diem; });
   if (!ra.length) return '<span style="color:var(--chu-3)">Chưa thấy bộ hồ sơ nào có thể liên quan trong phạm vi đang tải.</span>';
-  return '<div class="ds-lc"><p class="lc-ghi">Gợi ý trong phạm vi ' + esc(S.cty + ' · ' + (S.pb === 'tat' ? 'tất cả phòng' : S.pb)) + ' đang tải: tên hồ sơ giống, cùng đối tác / cơ quan, gần thời gian, cùng thùng. Chỉ là gợi ý, cần tự kiểm lại.</p>' +
-    ra.slice(0, 15).map(function (x) { var b = x.b; return '<button type="button" class="lc" data-bo-ct="' + esc(b.ma) + '" data-bo-tab="tt"><span class="lc-nd"><b>' + esc(b.ten) + '</b><small>' + esc(['Thùng ' + (b.thung || '—'), b.ds.length + ' văn bản', b.nFile + ' file', ngayBo(b), khac(b, 'doiTac')[0] || ''].filter(Boolean).join(' · ')) + '</small></span><span class="lc-ly">' + esc(x.ly) + '</span></button>'; }).join('') + '</div>';
+  ra = ra.slice(0, 60);
+  var co = 10, soTr = Math.ceil(ra.length / co), tr = Math.min(S.lqTrang || 0, soTr - 1);
+  var nutQ = function (t, chu, tat) { return '<button type="button" class="nut" data-lq-trang="' + t + '"' + (tat ? ' disabled' : '') + '>' + chu + '</button>'; };
+  var ptQ = soTr <= 1 ? '' : '<div class="pt-lc">' + nutQ(tr - 1, '‹ Trước', tr <= 0) + '<span>Trang ' + (tr + 1) + ' / ' + soTr + ' · ' + (tr * co + 1) + '–' + Math.min(ra.length, (tr + 1) * co) + ' / ' + ra.length + ' bộ</span>' + nutQ(tr + 1, 'Sau ›', tr >= soTr - 1) + '</div>';
+  return '<p class="lc-ghi">Gợi ý trong phạm vi ' + esc(S.cty + ' · ' + (S.pb === 'tat' ? 'tất cả phòng' : S.pb)) + ' đang tải: tên hồ sơ giống, cùng đối tác / cơ quan, gần thời gian, cùng thùng. Chỉ là gợi ý, cần tự kiểm lại.</p><div class="ds-lc cuon">' +
+    ra.slice(tr * co, (tr + 1) * co).map(function (x) { var b = x.b; return '<button type="button" class="lc" data-bo-ct="' + esc(b.ma) + '" data-bo-tab="tt"><span class="lc-nd"><b>' + esc(b.ten) + '</b><small>' + esc(['Thùng ' + (b.thung || '—'), b.ds.length + ' văn bản', b.nFile + ' file', ngayBo(b), khac(b, 'doiTac')[0] || ''].filter(Boolean).join(' · ')) + '</small></span><span class="lc-ly">' + esc(x.ly) + '</span></button>'; }).join('') + '</div>' + ptQ;
 }
 
 /* ---------- chuẩn hoá: loại cấp 1, tên cơ quan / đối tác ---------- */
@@ -1592,15 +1606,17 @@ document.addEventListener('click', function (e) {
     if (nn === '3nam') { S.nhap.nam = ''; S.nhap.tuNgay = on2 ? '' : (yy - 2) + '-01-01'; S.nhap.denNgay = ''; } else { S.nhap.nam = on2 ? '' : nn.slice(3); if (!on2) { S.nhap.tuNgay = ''; S.nhap.denNgay = ''; } }
     vePopup(); return;
   }
-  if ((el = t.closest('[data-tab]'))) { S.tab = el.dataset.tab; vePopup(); return; }
+  if ((el = t.closest('[data-tab]'))) { S.tab = el.dataset.tab; S.lcLech = 0; S.lqTrang = 0; vePopup(); return; }
   if ((el = t.closest('[data-xn-chon]'))) { if (S.xn.caBo) { toiPhan(el.dataset.xnChon); return; } S.xn = { bo: S.xn.bo, id: el.dataset.xnChon }; vePopup(); return; }
-  if ((el = t.closest('[data-bo-tab-chon]'))) { S.boTab = el.dataset.boTabChon; vePopup(); return; }
-  if ((el = t.closest('[data-bo-ct]'))) { S.boCt = el.dataset.boCt; S.boTab = el.dataset.boTab || 'tt'; S.ct = null; ve(); return; }
+  if ((el = t.closest('[data-lc-lech]'))) { S.lcLech = +el.dataset.lcLech; vePopup(); return; }
+  if ((el = t.closest('[data-lq-trang]'))) { S.lqTrang = +el.dataset.lqTrang; vePopup(); return; }
+  if ((el = t.closest('[data-bo-tab-chon]'))) { S.boTab = el.dataset.boTabChon; S.lcLech = 0; S.lqTrang = 0; vePopup(); return; }
+  if ((el = t.closest('[data-bo-ct]'))) { S.boCt = el.dataset.boCt; S.boTab = el.dataset.boTab || 'tt'; S.ct = null; S.lcLech = 0; S.lqTrang = 0; ve(); return; }
   if ((el = t.closest('[data-tai-bo]'))) { taiCaBo(el.dataset.taiBo); return; }
   if ((el = t.closest('[data-xn-ca-bo]'))) { var dcb = timDoc(el.dataset.xnCaBo); S.xn = { bo: dcb.hs, id: dcb.id, caBo: true }; vePopup(); setTimeout(function () { toiPhan(dcb.id); }, 50); return; }
   if ((el = t.closest('[data-xn-bo]'))) { var bk = el.dataset.xnBo; S.xn = { bo: bk, id: BO[bk].ds[0].id, caBo: true }; ve(); return; }
   if ((el = t.closest('[data-xn]'))) { var d = timDoc(el.dataset.xn); S.xn = { id: d.id, bo: d.hs || '' }; if (!S.ct) S.sel = d.id; ve(); return; }
-  if ((el = t.closest('[data-ct]'))) { S.ct = S.sel = el.dataset.ct; if (!el.dataset.giuTab) S.tab = el.dataset.tabMo || 'tt'; if (el.dataset.tuXn) S.xn = null; ve(); return; }
+  if ((el = t.closest('[data-ct]'))) { S.ct = S.sel = el.dataset.ct; if (!el.dataset.giuTab) S.tab = el.dataset.tabMo || 'tt'; S.lcLech = 0; S.lqTrang = 0; if (el.dataset.tuXn) S.xn = null; ve(); return; }
   if ((el = t.closest('[data-chon-con]'))) { var dc = timDoc(el.dataset.chonCon); S.sel = dc.id; if (dc.hs) S.mo[dc.hs] = true; ve(); return; }
   if ((el = t.closest('[data-bo-mo]')) || (el = t.closest('tr[data-bo]'))) { var hs = el.dataset.boMo || el.dataset.bo, moLai = !laMo(hs); S.mo[hs] = moLai;
     if (S.moPhai && S.sel === 'bo:' + hs && !moLai) S.moPhai = false; else { S.sel = 'bo:' + hs; S.moPhai = true; }

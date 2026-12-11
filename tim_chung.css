@@ -120,3 +120,7 @@
   .tc-lc-tep{flex:1 1 100%}
   .tc-lc-ly{flex:1 1 100%;text-align:left}
 }
+.tc-pt{flex:none;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 10px;padding:10px 16px;border-top:1px solid var(--mau-line);background:var(--mau-card);font-size:13px;color:var(--muted)}
+.tc-pt .nut{min-height:36px;padding:0 12px}
+.tc-pt .nut[disabled]{opacity:.45;cursor:default}
+.tc-hop-bo,.tc-hop-ds{overscroll-behavior:contain}
