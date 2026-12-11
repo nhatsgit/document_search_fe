@@ -13,7 +13,10 @@
   var TRUONG = [['tat', 'Tất cả trường'], ['so', 'Số ký hiệu'], ['trich', 'Trích yếu'], ['cq', 'Cơ quan ban hành'], ['doiTac', 'Đối tác / nơi nhận']];
   var COT_THEO_TRUONG = { so: ['so', 'soGoc'], trich: ['trich'], cq: ['coQuan'], doiTac: ['donViNhan'] };
   var KHOP_AN = [['tomTat', 'Tóm tắt'], ['nguoiKy', 'Người ký'], ['nguoiSoan', 'Người soạn'], ['dvThucHien', 'Đơn vị thực hiện'], ['chuTri', 'Chủ trì'], ['nguoiTheoDoi', 'Người theo dõi'], ['phanLoai', 'Phân loại']];
-  var T = { q: '', truong: 'tat', ct: 'tat', nam: '', sx: '', trang: 1, mo: {} };   // mo: bộ hồ sơ người dùng đã xổ / thu
+  var T = { q: '', truong: 'tat', ct: 'tat', nam: '', sx: '', trang: 1, mo: {}, cx: false };   // mo: bộ hồ sơ người dùng đã xổ / thu; cx: khớp chính xác
+  try { T.cx = localStorage.getItem('tc_chinh_xac') === '1'; } catch (e) {}
+  var BOCT = null;                                        // chi tiết bộ hồ sơ đang mở: { ma, ten, tab, vb, lq, scan }
+  var XEM_TAB = 'tt', XEM_LC = {};                        // tab của hộp xem nhanh; file scan trước / sau đã tải theo id
   var KHO = trong(''), NHO = {};                          // kết quả bên số hóa của điều kiện đang tìm: tải dần từng 200 dòng
   var SO = [], khung = null, hen = null, huy = null, XEM = null;
   var $k = function (s) { return khung.querySelector(s); };
@@ -26,18 +29,18 @@
 
   // ds: các mục { vb } hoặc { bo, con }; tong: số mục; vb: số văn bản; bo: số bộ; caBo: bộ đã tải đủ
   function trong(khoa) { return { khoa: khoa, ds: [], tai: 0, tong: null, vb: 0, bo: 0, caBo: {}, moRong: false, dang: false, loi: '' }; }
-  function tuTo() { var P = phanTichTim(T.q); return P.tu.concat(P.cum); }
+  function tuTo() { var P = phanTichTim(T.q, T.cx); return P.tu.concat(P.cum); }
   function to(chu, cot) { return hlTim(chu, T.truong === 'tat' || T.truong === cot ? tuTo() : []); }
 
   /* ---------- sổ văn thư ---------- */
   function diemTruong(p, P) {
     var txt = COT_THEO_TRUONG[T.truong].map(function (i) { return chuCot(p, i); }).join(' | ');
-    if (P.tu.some(function (t) { return !coTuSo(txt, t); }) || P.cum.some(function (c) { return txt.indexOf(c) < 0; }) || P.tru.some(function (t) { return coTuSo(txt, t); })) return -1;
+    if (P.tu.some(function (t) { return !coTuP(txt, t, P); }) || P.cum.some(function (c) { return txt.indexOf(c) < 0; }) || P.tru.some(function (t) { return coTuSo(txt, t); })) return -1;
     return txt.indexOf(P.tu.concat(P.cum).join(' ')) >= 0 ? 10 : 0;
   }
   function ngaySo(p) { return p.ngayVb || p.ngay || 0; }
   function locSo() {
-    var P = phanTichTim(T.q), kq = [];
+    var P = phanTichTim(T.q, T.cx), kq = [];
     DS.forEach(function (p) {
       if (T.ct !== 'tat' && p.dv !== T.ct) return;
       if (T.nam && (!ngaySo(p) || layNam(ngaySo(p)) !== Number(T.nam))) return;
@@ -76,10 +79,10 @@
   function urlKho(trang) {
     var p = new URLSearchParams({ action: 'timKiem', kho: 'ai2', gom: '1', trang: trang, co: CO_MAY });
     var q = T.q.split(/\s+/).filter(function (t) { return !(t.length > 1 && t[0] === '-'); }).join(' ').trim();   // máy chủ không hiểu "-từ"
-    if (q) { p.set('q', q); if (T.truong !== 'tat') p.set('truong', T.truong); }
+    if (q) { p.set('q', q); if (T.truong !== 'tat') p.set('truong', T.truong); if (T.cx) p.set('chinhXac', '1'); }
     if (CTY_KHO[T.ct]) p.set('phamVi', CTY_KHO[T.ct]);
     if (T.nam) { p.set('tu', T.nam + '-01-01'); p.set('den', T.nam + '-12-31'); }
-    if (T.sx && T.sx !== 'lq') p.set('sx', T.sx === 'moi' ? 'ngay_giam' : 'ngay_tang');
+    if (T.sx && T.sx !== 'lq') p.set('sx', T.sx === 'moi' ? 'ngay_giam' : T.sx === 'scan' ? 'scan' : 'ngay_tang');
     return API + '?' + p.toString();
   }
   /** Chọn công ty không có trong kho thì không lấy bên số hóa, kẻo danh sách lẫn công ty khác. */
@@ -128,15 +131,15 @@
       '<td data-nhan="Ngày" class="tc-ngay">' + esc(ngayKho(d)) + '</td><td data-nhan="Trang">' + esc(d.soTrang || '—') + '</td><td class="tc-nut">' + nutKho(d) + '</td></tr>';
   }
   /** Đang tìm và bộ chỉ khớp vài văn bản thì xổ sẵn; còn lại thu gọn tới khi người dùng bấm. */
-  function dangMo(m) { var v = T.mo[m.bo.ma]; return v !== undefined ? v : !phanTichTim(T.q).rong && m.bo.soKhop <= XO_SAN; }
+  function dangMo(m) { var v = T.mo[m.bo.ma]; return v !== undefined ? v : !phanTichTim(T.q, T.cx).rong && m.bo.soKhop <= XO_SAN; }
   function ngayChu(x) { var m = /^(\d{4})-(\d\d)-(\d\d)/.exec(x || ''); return m ? m[3] + '/' + m[2] + '/' + m[1] : (x || '—'); }
   function dongBo(m) {
     var b = m.bo, mo = dangMo(m), ca = KHO.caBo[b.ma], con = ca || m.con;
-    var dem = !phanTichTim(T.q).rong && b.soKhop < b.soVanBan ? so(b.soKhop) + '/' + so(b.soVanBan) + ' văn bản khớp' : so(b.soVanBan) + ' văn bản';
+    var dem = !phanTichTim(T.q, T.cx).rong && b.soKhop < b.soVanBan ? so(b.soKhop) + '/' + so(b.soVanBan) + ' văn bản khớp' : so(b.soVanBan) + ' văn bản';
     var ghi = [b.thung ? 'Thùng ' + b.thung : '', so(b.nFile) + ' file', so(b.soTrang) + ' trang', b.phong, b.loai ? b.loai + (b.soLoai > 1 ? ' +' + (b.soLoai - 1) : '') : ''].filter(Boolean).join(' · ');
     var h = '<tr class="tc-bo" data-tcbo="' + esc(b.ma) + '"><td class="tc-c1"><button type="button" class="tc-mui' + (mo ? ' mo' : '') + '" aria-expanded="' + mo + '" aria-label="' + (mo ? 'Thu gọn ' : 'Xổ ') + esc(b.ten) + '">' + IC_MUI + '</button>' +
       '<span class="tc-nhanbo">Bộ hồ sơ</span><span class="tc-dembo">' + dem + '</span></td>' +
-      '<td class="tc-c2"><b>' + to(b.ten, 'trich') + '</b><span class="tc-phu">' + esc(ghi) + '</span></td>' +
+      '<td class="tc-c2"><b>' + to(b.ten, 'trich') + '</b><span class="tc-phu">' + esc(ghi) + '</span><button type="button" class="tc-lk" data-tcboct="' + esc(b.ma) + '">Chi tiết bộ · liên quan · trước / sau</button></td>' +
       '<td data-nhan="Cơ quan">' + (to(b.coQuan || '', 'cq') || '—') + (b.soCoQuan > 1 ? '<span class="tc-phu">+ ' + so(b.soCoQuan - 1) + ' cơ quan khác</span>' : '') + '<span class="tc-cty">' + esc(b.congTy) + '</span></td>' +
       '<td data-nhan="Ngày" class="tc-ngay">' + esc(ngayChu(b.ngayTu)) + (b.ngayDen !== b.ngayTu ? ' –<br>' + esc(ngayChu(b.ngayDen)) : '') + '</td><td data-nhan="Trang">' + so(b.soTrang) + '</td><td class="tc-nut">' + (con[0] ? nutKho(con[0]) : '') + '</td></tr>';
     if (!mo) return h;
@@ -167,7 +170,7 @@
     return '<div class="tc-trang"><span>' + so((trang - 1) * CO + 1) + '–' + so(Math.min(tong, trang * CO)) + ' / ' + so(tong) + ' dòng</span>' +
       (soTrang > 1 ? '<span><button type="button" class="nut" data-tct="' + (trang - 1) + '"' + (trang <= 1 ? ' disabled' : '') + '>‹ Trước</button> <span class="so">Trang ' + so(trang) + ' / ' + so(soTrang) + '</span> <button type="button" class="nut" data-tct="' + (trang + 1) + '"' + (trang >= soTrang ? ' disabled' : '') + '>Sau ›</button></span>' : '') + '</div>';
   }
-  function cachSap() { return T.sx || (phanTichTim(T.q).rong ? 'moi' : 'lq'); }
+  function cachSap() { return T.sx || (phanTichTim(T.q, T.cx).rong ? 'moi' : 'lq'); }
   /** can dòng đầu của danh sách gộp. Theo ngày: trộn theo ngày (không có ngày xuống cuối). Theo liên quan: điểm hai bên không so được nên xen kẽ. */
   function gop(can) {
     var a = SO, b = KHO.ds, i = 0, j = 0, ra = [], theo = cachSap();
@@ -176,6 +179,7 @@
       if (j >= b.length) laySo = true;
       else if (i >= a.length) laySo = false;
       else if (theo === 'lq') laySo = i <= j;
+      else if (theo === 'scan') laySo = false;              // thứ tự scan chỉ có bên số hóa: sổ văn thư xếp sau
       else {
         var x = ngaySo(a[i]) ? new Date(ngaySo(a[i]) + 7 * GIO).toISOString().slice(0, 10) : '', m = b[j].vb || b[j], y = String(m.ngayIso || m.nam || '').slice(0, 10);   // máy chủ xếp văn bản chỉ rõ năm vào đúng năm đó
         laySo = !y ? true : !x ? false : theo === 'cu' ? x <= y : x >= y;
@@ -186,7 +190,7 @@
   }
   function ve() {
     if (!khung || khung.hidden) return;
-    var P = phanTichTim(T.q), choDau = KHO.dang && KHO.tong === null, tongKho = KHO.tong || 0, tong = SO.length + tongKho;
+    var P = phanTichTim(T.q, T.cx), choDau = KHO.dang && KHO.tong === null, tongKho = KHO.tong || 0, tong = SO.length + tongKho;
     $k('#tcSx').querySelector('[value="lq"]').disabled = P.rong;
     $k('#tcSx').value = cachSap();
     $k('#tcDem').innerHTML = '<b>' + so(SO.length + (KHO.vb || 0)) + (choDau ? '+' : '') + ' văn bản</b> · sổ văn thư ' + so(SO.length) + ' · số hóa ' + (choDau ? 'đang tìm…' : KHO.loi && KHO.tong === null ? 'lỗi' : so(KHO.vb || 0) + (KHO.bo ? ' (gom ' + so(KHO.bo) + ' bộ hồ sơ)' : ''));
@@ -211,16 +215,83 @@
   /* ---------- xem nhanh văn bản số hóa ---------- */
   function veXem() {
     var h = $k('#tcXem');
-    if (!XEM) { h.innerHTML = ''; document.body.style.overflow = ''; return; }
+    if (!XEM) { h.innerHTML = ''; if (!BOCT) document.body.style.overflow = ''; return; }
     var d = XEM, ten = [d.loai, d.soKyHieu].filter(Boolean).join(' ') || d.tenFile;
     var tt = [['Trích yếu', d.trichYeu], ['Ngày', ngayKho(d)], ['Cơ quan ban hành', d.coQuan], ['Đối tác', d.doiTacB], ['Giá trị', d.giaTri], ['Tên hồ sơ', d.tenHoSo], ['Thùng', d.thung], ['Công ty · Phòng', [d.congTy, d.phong].filter(Boolean).join(' · ')], ['Số trang', d.soTrang], ['Vị trí trong file', trangFile(d)], ['File', d.tenFile], ['Kiểm tra', d.canSoatXet ? 'AI đọc, cần soát xét lại' : '']]
       .filter(function (x) { return x[1]; }).map(function (x) { return '<dt>' + x[0] + '</dt><dd>' + esc(x[1]) + '</dd>'; }).join('');
-    h.innerHTML = '<div class="tc-nen" data-tcdong="1"><div class="tc-hop" role="dialog" aria-modal="true" aria-label="' + esc(ten) + '"><div class="tc-hop-dau"><h2>' + esc(ten) + '</h2><button type="button" class="tc-dong" data-tcdong="1" aria-label="Đóng">×</button></div>' +
-      '<div class="tc-hop-than"><iframe src="' + linkXem(d.driveId, 'preview') + '" title="Xem file ' + esc(d.tenFile) + '" allow="autoplay"></iframe><div class="tc-hop-ben"><dl>' + tt + '</dl>' +
+    var than = XEM_TAB === 'scan' ? '<div class="tc-hop-ds">' + dsLanCan(XEM_LC[d.id], d.id) + '</div>'
+      : '<div class="tc-hop-than"><iframe src="' + linkXem(d.driveId, 'preview') + '" title="Xem file ' + esc(d.tenFile) + '" allow="autoplay"></iframe><div class="tc-hop-ben"><dl>' + tt + '</dl>' +
       '<a class="nut chinh" href="' + linkXem(d.driveId) + '" target="_blank" rel="noopener">Mở trên Drive</a><a class="nut" href="' + linkTai(d.driveId) + '" target="_blank" rel="noopener">Tải xuống</a>' +
-      '<small>Xem và tải qua Google Drive: cần đăng nhập tài khoản có quyền xem thư mục lưu trữ.</small></div></div></div></div>';
+      '<small>Xem và tải qua Google Drive: cần đăng nhập tài khoản có quyền xem thư mục lưu trữ.</small></div></div>';
+    h.innerHTML = '<div class="tc-nen" data-tcdong="1"><div class="tc-hop" role="dialog" aria-modal="true" aria-label="' + esc(ten) + '"><div class="tc-hop-dau"><h2>' + esc(ten) + '</h2><button type="button" class="tc-dong" data-tcdong="1" aria-label="Đóng">×</button></div>' +
+      theTab([['tt', 'Xem file · thông tin'], ['scan', 'File scan trước / sau']], XEM_TAB) + than + '</div></div>';
+    if (XEM_TAB === 'scan' && !XEM_LC[d.id]) taiLanCan({ id: d.id }, function (x) { XEM_LC[d.id] = x; if (XEM === d) veXem(); });
     document.body.style.overflow = 'hidden';
     h.querySelector('.tc-dong').focus();
+  }
+
+  /* ---------- chi tiết bộ hồ sơ: văn bản · hồ sơ có thể liên quan · file scan trước / sau ---------- */
+  function theTab(ds, chon) {
+    return '<div class="tc-tabs" role="tablist">' + ds.map(function (t) { return '<button type="button" role="tab" data-tctab="' + t[0] + '" aria-selected="' + (t[0] === chon) + '"' + (t[0] === chon ? ' class="on"' : '') + '>' + t[1] + '</button>'; }).join('') + '</div>';
+  }
+  function goiLenh(ts) {
+    return fetch(API + '?' + new URLSearchParams(Object.assign({ kho: 'ai2' }, ts)).toString()).then(function (r) { return r.json(); })
+      .then(function (j) { if (!j.ok) throw new Error(j.loi || 'API lỗi'); return j.data; });
+  }
+  function taiLanCan(ts, xong) { goiLenh(Object.assign({ action: 'lanCan', soLuong: '10' }, ts)).then(xong).catch(function (e) { xong({ loi: e.message }); }); }
+  /** Văn bản trong danh sách file scan / bộ đang mở (để bấm xem nhanh). */
+  var LC_DS = {};
+  function timLc(id) { return LC_DS[id] || null; }
+  function moTaScan(x) {
+    var c = x.scan; if (!c) return 'Tên file không theo mẫu máy scan';
+    var ng = c.ngay ? c.ngay.slice(6, 8) + '/' + c.ngay.slice(4, 6) + '/' + c.ngay.slice(0, 4) : '';
+    return [c.thung ? 'Thùng ' + c.thung : '', c.may ? 'máy ' + c.may : '', ng ? 'scan ' + ng : '', 'số ' + c.stt].filter(Boolean).join(' · ');
+  }
+  function dongLc(x, nay) {
+    LC_DS[x.id] = x;
+    return '<button type="button" class="tc-lc' + (nay ? ' nay' : '') + '" data-tclc="' + esc(x.id) + '"' + (nay ? ' aria-current="true"' : '') + '><span class="tc-lc-tep">' + esc(x.tenFile || '—') + '<small>' + esc(moTaScan(x)) + '</small></span>' +
+      '<span class="tc-lc-nd"><b>' + esc([x.loai, x.soKyHieu].filter(Boolean).join(' ') || 'Văn bản') + '</b> ' + esc(x.trichYeu || '') + (x.boTen ? '<small>Bộ: ' + esc(x.boTen) + '</small>' : '') + '</span>' +
+      '<span class="tc-lc-so">' + so(x.soVbTep) + ' văn bản' + (nay ? '<br><b>đang xem</b>' : '') + '</span></button>';
+  }
+  function dsLanCan(d, idNay) {
+    if (!d) return '<div class="tc-cho-ds">Đang tải các file scan liền trước / sau…</div>';
+    if (d.loi) return '<div class="tc-cho-ds">Không tải được: ' + esc(d.loi) + '</div>';
+    var h = '<p class="tc-ghi-ds">Theo thứ tự máy scan (công ty · phòng · thùng · máy · ngày scan · số thứ tự trong tên file). Bấm một file để xem.</p>';
+    h += d.truoc.length ? d.truoc.map(function (x) { return dongLc(x); }).join('') : '<div class="tc-cho-ds">Không có file nào trước.</div>';
+    h += d.nay.length ? d.nay.map(function (x) { return dongLc(x, true); }).join('') : '<div class="tc-lc-moc">— ' + so(d.soTepNay) + ' file của bộ đang xem —</div>';
+    h += d.sau.length ? d.sau.map(function (x) { return dongLc(x); }).join('') : '<div class="tc-cho-ds">Không có file nào sau.</div>';
+    return h;
+  }
+  function moBo(ma) { BOCT = { ma: ma, tab: 'vb' }; taiTabBo(); }
+  function taiTabBo() {
+    var B = BOCT; if (!B) return;
+    veBo();
+    var tai = function (k, ts, f) { if (B[k]) return; goiLenh(ts).then(function (d) { B[k] = f ? f(d) : d; }).catch(function (e) { B[k] = { loi: e.message }; }).then(function () { if (BOCT === B) veBo(); }); };
+    if (B.tab === 'vb') tai('vb', { action: 'boGom', ma: B.ma });
+    if (B.tab === 'lq' || !B.lq) tai('lq', { action: 'boLienQuan', ma: B.ma });     // cũng lấy tên / thông tin chung của bộ
+    if (B.tab === 'scan') tai('scan', { action: 'lanCan', ma: B.ma, soLuong: '10' });
+  }
+  function veBo() {
+    var h = $k('#tcBo');
+    if (!BOCT) { h.innerHTML = ''; if (!XEM) document.body.style.overflow = ''; return; }
+    var B = BOCT, bo = B.lq && B.lq.bo, than = '';
+    if (B.tab === 'vb') {
+      than = !B.vb ? '<div class="tc-cho-ds">Đang tải các văn bản trong bộ…</div>' : B.vb.loi ? '<div class="tc-cho-ds">Không tải được: ' + esc(B.vb.loi) + '</div>'
+        : '<p class="tc-ghi-ds">' + so(B.vb.tong) + ' văn bản, xếp theo thứ tự scan. Bấm một dòng để xem.</p>' + B.vb.con.map(function (x) { LC_DS[x.id] = x;
+          return '<button type="button" class="tc-lc" data-tclc="' + esc(x.id) + '"><span class="tc-lc-tep">' + esc(x.tenFile || '—') + '<small>' + esc(trangFile(x) || '') + '</small></span><span class="tc-lc-nd"><b>' + esc([x.loai, x.soKyHieu].filter(Boolean).join(' ') || 'Văn bản') + '</b> ' + esc(x.trichYeu || '') + '<small>' + esc([ngayKho(x), x.coQuan, x.doiTacB].filter(function (v) { return v && v !== '—'; }).join(' · ')) + '</small></span><span class="tc-lc-so">' + esc(x.soTrang || '—') + ' trang</span></button>'; }).join('');
+    } else if (B.tab === 'lq') {
+      than = !B.lq ? '<div class="tc-cho-ds">Đang tìm hồ sơ có thể liên quan…</div>' : B.lq.loi ? '<div class="tc-cho-ds">Không tải được: ' + esc(B.lq.loi) + '</div>'
+        : !B.lq.ds.length ? '<div class="tc-cho-ds">Chưa thấy bộ hồ sơ nào có thể liên quan.</div>'
+        : '<p class="tc-ghi-ds">Gợi ý theo tên hồ sơ giống, cùng đối tác / cơ quan, gần thời gian, cùng thùng. Chỉ là gợi ý, cần tự kiểm lại.</p>' + B.lq.ds.map(function (b) {
+          return '<button type="button" class="tc-lc" data-tcboct="' + esc(b.ma) + '"><span class="tc-lc-nd"><b>' + esc(b.ten) + '</b><small>' + esc([b.thung ? 'Thùng ' + b.thung : '', so(b.soVanBan) + ' văn bản', b.phong + ' · ' + b.congTy, ngayChu(b.ngayTu) + (b.ngayDen !== b.ngayTu ? ' – ' + ngayChu(b.ngayDen) : ''), b.doiTac].filter(Boolean).join(' · ')) + '</small></span><span class="tc-lc-ly">' + esc(b.lyDo) + '</span></button>'; }).join('');
+    } else {
+      than = dsLanCan(B.scan);
+    }
+    var ten = bo ? bo.ten : 'Bộ hồ sơ';
+    var ghi = bo ? [bo.thung ? 'Thùng ' + bo.thung : '', so(bo.soVanBan) + ' văn bản', so(bo.nFile) + ' file', so(bo.soTrang) + ' trang', bo.phong + ' · ' + bo.congTy].filter(Boolean).join(' · ') : '';
+    h.innerHTML = '<div class="tc-nen" data-tcdong="1"><div class="tc-hop tc-hop-bo" role="dialog" aria-modal="true" aria-label="Chi tiết bộ hồ sơ"><div class="tc-hop-dau"><h2><span class="tc-nhanbo">Bộ hồ sơ</span> ' + esc(ten) + (ghi ? '<small>' + esc(ghi) + '</small>' : '') + '</h2><button type="button" class="tc-dong" data-tcdong="1" aria-label="Đóng">×</button></div>' +
+      theTab([['vb', 'Văn bản trong bộ'], ['lq', 'Hồ sơ có thể liên quan'], ['scan', 'File scan trước / sau']], B.tab) + '<div class="tc-hop-ds">' + than + '</div></div></div>';
+    document.body.style.overflow = 'hidden';
   }
 
   function dung() {
@@ -231,10 +302,11 @@
       '<label class="tc-nhan">Công ty<select class="o" id="tcCt">' + chon([['tat', 'Tất cả']].concat(DV.map(function (x) { return [x, x]; })), T.ct) + '</select></label>' +
       '<label class="tc-nhan">Năm<select class="o" id="tcNam">' + chon([['', 'Mọi năm']].concat(nam.map(function (x) { return [String(x), String(x)]; })), T.nam) + '</select></label>' +
       '<div class="tc-nhan tc-lon"><label for="tcQ">Tìm văn bản</label><div class="tc-o"><select id="tcTruong" aria-label="Tìm trong trường">' + chon(TRUONG, T.truong) + '</select>' +
-      '<input id="tcQ" type="search" autocomplete="off" placeholder="Số ký hiệu, trích yếu, cơ quan, đối tác…"></div></div></div>' +
-      '<div class="tc-goi">Tìm cùng lúc trong sổ văn thư và kho số hóa. Gõ không dấu cũng được; đặt "cụm từ" trong ngoặc kép để khớp nguyên cụm. Số hóa: dữ liệu AI 2.0 của TCHC, KHĐT, KTNN, TCKT.</div></section>' +
-      '<div class="tc-thanh"><span class="tc-dem" id="tcDem" role="status"></span><span class="tc-ghi" id="tcGhi" role="status"></span><select class="o" id="tcSx" aria-label="Sắp xếp"><option value="lq">Liên quan nhất</option><option value="moi">Mới nhất</option><option value="cu">Cũ nhất</option></select></div>' +
-      '<div id="tcKq"></div><div id="tcXem"></div>';
+      '<input id="tcQ" type="search" autocomplete="off" placeholder="Số ký hiệu, trích yếu, cơ quan, đối tác…"></div></div>' +
+      '<label class="tc-cx" title="Bật: mọi từ gõ vào đều phải có đúng nguyên từ, không tìm gần đúng"><input type="checkbox" id="tcCx"' + (T.cx ? ' checked' : '') + '> Khớp chính xác</label></div>' +
+      '<div class="tc-goi">Tìm cùng lúc trong sổ văn thư và kho số hóa. Gõ không dấu cũng được. Bắt buộc có: "cụm từ" trong ngoặc kép = phải có nguyên cụm; +từ = phải có đúng từ đó (vd +sintex); -từ = loại trừ. Số hóa: dữ liệu AI 2.0 của TCHC, KHĐT, KTNN, TCKT.</div></section>' +
+      '<div class="tc-thanh"><span class="tc-dem" id="tcDem" role="status"></span><span class="tc-ghi" id="tcGhi" role="status"></span><select class="o" id="tcSx" aria-label="Sắp xếp"><option value="lq">Liên quan nhất</option><option value="moi">Mới nhất</option><option value="cu">Cũ nhất</option><option value="scan">Thứ tự scan (thùng · máy · ngày · số)</option></select></div>' +
+      '<div id="tcKq"></div><div id="tcBo"></div><div id="tcXem"></div>';
     document.getElementById('man').parentNode.appendChild(khung);
 
     khung.addEventListener('input', function (e) {
@@ -246,12 +318,18 @@
     });
     khung.addEventListener('change', function (e) {
       var t = e.target;
-      if (t.id === 'tcCt') T.ct = t.value; else if (t.id === 'tcNam') T.nam = t.value; else if (t.id === 'tcTruong') T.truong = t.value; else if (t.id === 'tcSx') T.sx = t.value; else return;
+      if (t.id === 'tcCx') { T.cx = t.checked; try { localStorage.setItem('tc_chinh_xac', T.cx ? '1' : '0'); } catch (x) {} if (!T.q) return; } else if (t.id === 'tcCt') T.ct = t.value; else if (t.id === 'tcNam') T.nam = t.value; else if (t.id === 'tcTruong') T.truong = t.value; else if (t.id === 'tcSx') T.sx = t.value; else return;
       timLai();
     });
     khung.addEventListener('click', function (e) {
       var t = e.target, dong = t.closest('[data-tcdong]');
-      if (dong && (t === dong || dong.tagName === 'BUTTON')) { XEM = null; veXem(); return; }
+      if (dong && (t === dong || dong.tagName === 'BUTTON')) { if (dong.closest('#tcBo')) { BOCT = null; veBo(); } else { XEM = null; veXem(); } return; }
+      var bct = t.closest('[data-tcboct]');
+      if (bct) { moBo(bct.dataset.tcboct); return; }
+      var tab = t.closest('[data-tctab]');
+      if (tab) { if (BOCT && tab.closest('.tc-hop-bo')) { BOCT.tab = tab.dataset.tctab; taiTabBo(); } else { XEM_TAB = tab.dataset.tctab; veXem(); } return; }
+      var lcx = t.closest('[data-tclc]');
+      if (lcx) { var vb = timLc(lcx.dataset.tclc); if (vb) { XEM = vb; XEM_TAB = 'tt'; veXem(); } return; }
       if (t.closest('.tc-hop')) return;
       var tr = t.closest('[data-tct]');
       if (tr) {
@@ -263,7 +341,7 @@
       var cb = t.closest('[data-tccabo]');
       if (cb) { taiCaBo(cb.dataset.tccabo, cb); return; }
       var x = t.closest('[data-tcxem]');
-      if (x) { XEM = timVb(x.dataset.tcxem); if (XEM && XEM.driveId) veXem(); return; }
+      if (x) { XEM = timVb(x.dataset.tcxem); XEM_TAB = 'tt'; if (XEM && XEM.driveId) veXem(); return; }
       var bo = t.closest('[data-tcbo]');
       if (bo) {
         var ma = bo.dataset.tcbo; T.mo[ma] = bo.querySelector('.tc-mui').getAttribute('aria-expanded') !== 'true'; ve();
@@ -274,7 +352,7 @@
       var p = t.closest('[data-tcp]');
       if (p) location.hash = '#/phieu/' + p.dataset.tcp;
     });
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && XEM) { XEM = null; veXem(); } });
+    document.addEventListener('keydown', function (e) { if (e.key !== 'Escape') return; if (XEM) { XEM = null; veXem(); } else if (BOCT) { BOCT = null; veBo(); } });
   }
 
   window.TIMCHUNG = {

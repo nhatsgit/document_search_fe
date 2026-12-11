@@ -20,7 +20,7 @@
 <link rel="preconnect" href="https://document-search-api-319700450833.us-central1.run.app" crossorigin>
 <link rel="preload" href="https://document-search-api-319700450833.us-central1.run.app/api/vanthu" as="fetch" crossorigin>
 <link rel="stylesheet" href="crck.css?v=10">
-<link rel="stylesheet" href="tim_chung.css?v=3">
+<link rel="stylesheet" href="tim_chung.css?v=4">
 <link rel="stylesheet" href="nop.css?v=3">
 <link rel="stylesheet" href="lich.css?v=16">
 <style>
@@ -505,7 +505,7 @@ dl.tt{font-size:14px;gap:7px 12px;grid-template-columns:132px minmax(0,1fr)}
 
 <script src="crck.js?v=11"></script>
 <script src="lich.js?v=14"></script>
-<script src="tim_chung.js?v=5"></script>
+<script src="tim_chung.js?v=6"></script>
 <script src="nop.js?v=3"></script>
 <script>
 'use strict';
@@ -1144,19 +1144,33 @@ var LOC_SAN = ['nguon', 'tt', 'loai', 'thang'];
 var VIET_TAT_SO = { qd: 'quyet dinh', cv: 'cong van', tb: 'thong bao', kh: 'ke hoach', bc: 'bao cao', bb: 'bien ban', hd: 'hop dong', ttr: 'to trinh', tt: 'to trinh', nq: 'nghi quyet', gm: 'giay moi', hdld: 'hop dong lao dong' };
 function datLaiLocSo() { S.qSoVb = ''; S.locTT = ''; S.locSo = {}; S.cotSo = {}; S.tuNgay = ''; S.denNgay = ''; S.pvSo = 'so'; S.sapSo = null; S.themLoc = []; S.truongSo = 'tat'; S.trangSo = 1; }
 
-function phanTichTim(q) {
-  var c = boDau(q), cum = [], tru = [], tu = [];
+/** "cụm" phải có nguyên cụm; +từ phải có đúng từ đó (không khớp một phần, không đổi viết tắt); -từ loại trừ.
+    chinhXac: mọi từ đều như +từ. */
+function phanTichTim(q, chinhXac) {
+  var c = boDau(q), cum = [], tru = [], tu = [], bat = [];
   c = c.replace(/"([^"]*)"?/g, function (_, x) { if (x.trim()) cum.push(x.trim()); return ' '; });
-  c.split(/\s+/).filter(Boolean).forEach(function (t) { if (t[0] === '-' && t.length > 1) tru.push(t.slice(1)); else tu.push(t); });
-  return { tu: tu, cum: cum, tru: tru, rong: !tu.length && !cum.length && !tru.length };
+  c.split(/\s+/).filter(Boolean).forEach(function (t) {
+    if (t[0] === '-' && t.length > 1) tru.push(t.slice(1));
+    else if (t[0] === '+' && t.length > 1) { tu.push(t.slice(1)); bat.push(t.slice(1)); }
+    else if (t !== '+') tu.push(t);
+  });
+  return { tu: tu, cum: cum, tru: tru, bat: bat, chinhXac: !!chinhXac, rong: !tu.length && !cum.length && !tru.length };
 }
 function chuCot(p, id) { p._c = p._c || {}; if (p._c[id] === undefined) p._c[id] = boDau(COT_SO_MAP[id].lay(p)); return p._c[id]; }
 function coTuSo(txt, t) { return txt.indexOf(t) >= 0 || (VIET_TAT_SO[t] && txt.indexOf(VIET_TAT_SO[t]) >= 0); }
+/** Có đúng nguyên từ t (hai bên không dính chữ / số). */
+var NHO_NGUYEN = {};
+function coNguyenTu(txt, t) {
+  var r = NHO_NGUYEN[t] || (NHO_NGUYEN[t] = new RegExp('(^|[^a-z0-9])' + t.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&') + '(?![a-z0-9])'));
+  return r.test(txt);
+}
+/** Một từ khoá khớp ô chữ theo đúng chế độ của nó. */
+function coTuP(txt, t, P) { return (P.chinhXac || P.bat.indexOf(t) >= 0) ? coNguyenTu(txt, t) : coTuSo(txt, t); }
 var ID_TIM = COT_SO.filter(function (c) { return c.tim !== false; }).map(function (c) { return c.id; });
 function diemTim(p, P, truong) {
   var ids = truong === 'tat' ? ID_TIM : [truong], d = 0;
   var tat = ids.map(function (i) { return chuCot(p, i); }).join(' | ');
-  for (var i = 0; i < P.tu.length; i++) if (!coTuSo(tat, P.tu[i])) return -1;
+  for (var i = 0; i < P.tu.length; i++) if (!coTuP(tat, P.tu[i], P)) return -1;
   for (var j = 0; j < P.cum.length; j++) if (tat.indexOf(P.cum[j]) < 0) return -1;
   if (P.tru.some(function (t) { return coTuSo(tat, t); })) return -1;
   var ca = P.tu.concat(P.cum).join(' ');
