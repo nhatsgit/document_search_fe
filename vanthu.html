@@ -824,6 +824,10 @@ window.addEventListener('resize', doCaoSoHoa);
 window.addEventListener('message', function (e) {
   if (e.origin !== location.origin || !e.data || typeof e.data.tc2PhongTo !== 'boolean') return;
   var k = $('#khungSoHoa'); if (!k || e.source !== k.contentWindow) return;
+  // giữ chỗ bằng đúng chiều cao khung để trang Văn thư phía sau không xô lệch khi khung tách ra toàn màn hình
+  var g = $('#giuChoSoHoa');
+  if (e.data.tc2PhongTo && !k.classList.contains('phong-to')) { if (!g) { g = document.createElement('div'); g.id = 'giuChoSoHoa'; k.parentNode.insertBefore(g, k); } g.style.height = k.offsetHeight + 'px'; }
+  if (!e.data.tc2PhongTo && g) g.remove();
   k.classList.toggle('phong-to', e.data.tc2PhongTo);
   document.body.style.overflow = e.data.tc2PhongTo ? 'hidden' : '';
 });

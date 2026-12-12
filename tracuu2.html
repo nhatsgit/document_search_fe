@@ -406,6 +406,9 @@ a{color:var(--brand-700)}a:hover{color:var(--brand)}
 .nhung .ck-top,.nhung .ck-ben,.nhung .ck-man,.nhung .ck-offline,.nhung .ck-ph{display:none!important}
 .nhung .ck-khung{display:block}
 .nhung .ck-noi{padding:0 2px 2px}
+/* nhúng + đang mở popup: khung đã phóng toàn màn hình, chỉ hiện popup; nền trong suốt để thấy trang Văn thư phía sau giữ nguyên */
+html.nhung-popup{background:transparent!important;overflow:hidden}
+html.nhung-popup body{position:fixed;overflow:hidden;margin:0}
 @media (max-width:900px){.nhung .khung{padding-left:0;padding-right:0}}
 .cx{display:inline-flex;align-items:center;gap:6px;margin-left:auto;font-size:13.5px;font-weight:600;color:var(--chu-2);cursor:pointer;white-space:nowrap}
 .cx input{width:17px;height:17px;accent-color:var(--xanh)}
@@ -1360,7 +1363,21 @@ function vePopup() {
   coKhungXN();
   document.body.style.overflow = h ? 'hidden' : '';
   // nhúng trong Văn thư số hóa: có popup thì xin trang ngoài phóng khung ra toàn màn hình (popup to, không bị bó trong khung)
-  if (document.documentElement.classList.contains('nhung') && window.parent !== window) try { window.parent.postMessage({ tc2PhongTo: !!h }, location.origin); } catch (e) {}
+  if (document.documentElement.classList.contains('nhung') && window.parent !== window) {
+    var R = document.documentElement, mo = !!h;
+    if (mo !== R.classList.contains('nhung-popup')) {
+      var B = document.body;
+      if (mo) {
+        // trang trong khung giữ nguyên chỗ và cỡ cũ (đặt đúng vị trí khung trên trang ngoài), chỉ popup phủ toàn màn hình
+        window._yTruocPopup = window.scrollY;
+        var r = window.frameElement ? window.frameElement.getBoundingClientRect() : { left: 0, top: 0, width: innerWidth, height: innerHeight };
+        B.style.left = r.left + 'px'; B.style.top = r.top + 'px'; B.style.width = r.width + 'px'; B.style.height = r.height + 'px';
+        R.classList.add('nhung-popup'); B.scrollTop = window._yTruocPopup;
+      } else { R.classList.remove('nhung-popup'); B.style.left = B.style.top = B.style.width = B.style.height = ''; window.scrollTo(0, window._yTruocPopup || 0); }
+      try { window.parent.postMessage({ tc2PhongTo: mo }, location.origin); } catch (e) {}
+      if (!mo) setTimeout(function () { window.scrollTo(0, window._yTruocPopup || 0); }, 60);   // khung đã thu về cỡ cũ: về đúng chỗ đang xem
+    }
+  }
 }
 /* Bộ lọc: mặc định chỉ hiện các trường quan trọng (loại văn bản, năm, khoảng ngày); các trường khác thêm bằng "+ Thêm trường lọc".
    Trường phụ đang có giá trị thì luôn hiện. */
