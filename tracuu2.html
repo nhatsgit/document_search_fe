@@ -1668,7 +1668,12 @@ document.addEventListener('pointerup', function () {
 });
 document.addEventListener('dblclick', function (e) { var k = e.target.closest && e.target.closest('[data-keo]'); if (k) { delete CFG.rong[k.dataset.keo]; luuCfg(); veDauBang(); } });
 /** Đổi trang: đưa đầu danh sách lên ngay dưới thanh tìm. */
-function lenDau() { var y = $('.giua').getBoundingClientRect().top + window.scrollY - (manNho() ? 0 : $('.tim').offsetHeight) - 8; if (window.scrollY > y) window.scrollTo({ top: y }); }
+function lenDau() {
+  // nhúng trong Văn thư số hóa: đổi trang thì về ngang ô tìm kiếm (thấy ô tìm + đầu bảng); trang riêng: về đầu danh sách
+  var y = document.documentElement.classList.contains('nhung') ? Math.max(0, $('.tim').getBoundingClientRect().top + window.scrollY - 8)
+    : $('.giua').getBoundingClientRect().top + window.scrollY - (manNho() ? 0 : $('.tim').offsetHeight) - 8;
+  if (window.scrollY > y) window.scrollTo({ top: y });
+}
 /** Tải lần lượt mọi file của bộ qua Drive (cách nhau 0,7 giây để trình duyệt không gộp / chặn). */
 function taiCaBo(hs) {
   var ds = BO[hs].ds.filter(function (y, i, a) { return a.findIndex(function (z) { return z.driveId === y.driveId; }) === i; });
