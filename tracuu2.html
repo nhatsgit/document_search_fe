@@ -605,7 +605,13 @@ try { S.cx = localStorage.getItem('tc2_chinh_xac') === '1'; } catch (e) {}
 function $(s) { return document.querySelector(s); }
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function coBan(c) { var d = c.normalize('NFD').charAt(0).toLowerCase(); return d === 'đ' ? 'd' : d; }
-function chuan(s) { return Array.from(String(s || '')).map(coBan).join(''); }
+/** Bỏ dấu, chữ thường (đ → d). Làm cả chuỗi một lần: nhanh hơn nhiều so với từng ký tự (gọi hàng trăm nghìn lần khi dựng dữ liệu). */
+var DAU_KET_HOP = /[\u0300-\u036f]/g;
+var CHI_ASCII = /^[\x00-\x7f]*$/;
+function chuan(s) { s = String(s || ''); return !s ? '' : CHI_ASCII.test(s) ? s.toLowerCase() : s.normalize('NFD').replace(DAU_KET_HOP, '').toLowerCase().replace(/đ/g, 'd'); }
+/** chuan() có nhớ, cho các giá trị lặp lại nhiều (loại, cơ quan, đối tác, tên hồ sơ). */
+var NHO_CHUAN = new Map();
+function chuanNho(s) { var r = NHO_CHUAN.get(s); if (r === undefined) { r = chuan(s); NHO_CHUAN.set(s, r); } return r; }
 /** Ô trống kiểu "Không có", "N/A", "Không đề cập"… coi như chưa có. */
 function sach(s) { s = String(s == null ? '' : s).trim(); return /^(không|khong|n\/?a|chưa|null|-+)(\s|$)/i.test(s) ? '' : s; }
 function ngayVN(iso) { return iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4) : ''; }
@@ -662,12 +668,56 @@ function nap() {
   var xong = function () { if (DANG_TAI !== khoa) return; DANG_TAI = ''; BO = {}; dung([].concat.apply([], phong.map(function (p) { return DA_TAI[cty + '|' + p]; }))); ve(); };
   var thieu = phong.filter(function (p) { return !DA_TAI[cty + '|' + p]; });
   if (!thieu.length) return xong();
-  baoCho('Đang tải dữ liệu ' + esc(ten) + '… ' + (tat ? 'nhiều văn bản nên có thể mất khoảng một phút.' : 'phòng nhiều văn bản mất khoảng nửa phút.'));
+  baoCho('Đang tải dữ liệu ' + esc(ten) + '…');
+  // có bản lưu trên máy thì hiện ngay; vẫn hỏi máy chủ bản mới, khác thì thay (lần đầu mới phải chờ tải)
   Promise.all(thieu.map(function (p) {
-    return fetch(API_GOC + '/api/exec?action=taiPhong&kho=ai2&phamVi=' + cty.toLowerCase() + '.' + MA_PHONG[p])
-      .then(function (r) { return r.json(); }).then(function (j) { if (!j.ok) throw new Error(p + ': ' + (j.loi || 'API lỗi')); DA_TAI[cty + '|' + p] = doiBang(j.data, cty, p); });
+    var k = cty + '|' + p;
+    var mang = taiMang(cty, p);
+    return luuDoc(k).then(function (cu) {
+      if (cu) {
+        DA_TAI[k] = doiBang(cu, cty, p);
+        mang.then(function (moi) {
+          if (dauVet(moi) === dauVet(cu)) return;
+          luuGhi(k, moi); DA_TAI[k] = doiBang(moi, cty, p);
+          if (!DANG_TAI && (S.cty === cty) && (S.pb === p || S.pb === 'tat')) { var pv = S.pb === 'tat' ? Object.keys(MA_PHONG) : [S.pb]; if (pv.every(function (x) { return DA_TAI[cty + '|' + x]; })) { BO = {}; dung([].concat.apply([], pv.map(function (x) { return DA_TAI[cty + '|' + x]; }))); ve(); } }
+        }).catch(function () {});
+        return;
+      }
+      return mang.then(function (moi) { DA_TAI[k] = doiBang(moi, cty, p); setTimeout(function () { luuGhi(k, moi); }, 3000); });   // ghi sau khi trang đã hiện
+    });
   })).then(xong).catch(function (e) { if (DANG_TAI === khoa) baoCho('Không tải được dữ liệu ' + esc(ten) + ': ' + esc(e.message) + ' · <button type="button" class="lk" onclick="nap()">Thử lại</button>'); });
 }
+/** Tải 1 phòng từ máy chủ, lưu lại trên máy. Trả bảng gọn {cot, ds, napLuc}. */
+function taiMang(cty, p) {
+  return fetch(API_GOC + '/api/exec?action=taiPhong&kho=ai2&phamVi=' + cty.toLowerCase() + '.' + MA_PHONG[p])
+    .then(function (r) { return r.json(); })
+    .then(function (j) { if (!j.ok) throw new Error(p + ': ' + (j.loi || 'API lỗi')); return j.data; });
+}
+function dauVet(d) { return d ? (d.napLuc || '') + '|' + d.ds.length + '|' + (d.ds.length ? d.ds[d.ds.length - 1][0] : '') : ''; }
+/* lưu dữ liệu phòng trong IndexedDB của trình duyệt (vài chục MB), lần sau mở trang không phải chờ tải */
+var LUU_DB = null;
+function luuMo() {
+  if (LUU_DB) return LUU_DB;
+  return (LUU_DB = new Promise(function (ok) {
+    if (!window.indexedDB) return ok(null);
+    try {
+      var r = indexedDB.open('tracuu2', 1);
+      r.onupgradeneeded = function () { r.result.createObjectStore('phong'); };
+      r.onsuccess = function () { ok(r.result); };
+      r.onerror = r.onblocked = function () { ok(null); };
+    } catch (e) { ok(null); }
+  }));
+}
+function luuDoc(k) {
+  return luuMo().then(function (db) {
+    if (!db) return null;
+    return new Promise(function (ok) {
+      try { var q = db.transaction('phong').objectStore('phong').get(k); q.onsuccess = function () { ok(q.result && q.result.cot ? q.result : null); }; q.onerror = function () { ok(null); }; }
+      catch (e) { ok(null); }
+    });
+  });
+}
+function luuGhi(k, d) { luuMo().then(function (db) { if (db) try { db.transaction('phong', 'readwrite').objectStore('phong').put(d, k); } catch (e) {} }); }
 /** Đổi công ty / phòng: bỏ bộ lọc và dòng đang mở của phòng cũ, giữ từ khoá. */
 function doiPhamVi() {
   S.nam = ''; S.loai = []; S.nc = NC_RONG(); S.cot = COT_RONG(); S.sel = null; S.ct = null; S.xn = null; S.boCt = null; S.nhap = null; S.mo = {};
@@ -709,14 +759,31 @@ function dung(ds) {
   var nams = Array.from(new Set(DOCS.map(function (d) { return d.nam; }).filter(Boolean))).sort().reverse();
   $('#chonNam').innerHTML = '<option value="">Tất cả các năm</option>' + nams.map(function (n) { return '<option value="' + n + '">' + n + '</option>'; }).join('');
   // chữ đã chuẩn hoá theo từng trường (tìm nhanh, chấm điểm liên quan) + từ điển từ để gợi ý "có phải bạn muốn tìm"
-  TU_DIEN = {};
-  DOCS.forEach(function (d) {
-    d._c = { so: chuan(d.so), trich: chuan(d.trich), loai: chuan(d.loai + ' ' + d.loai1), cq: chuan(d.cq + ' ' + (d.cqGoc || '')), doiTac: chuan(d.doiTac + ' ' + (d.doiTacGoc || '')), hoSo: chuan(d.hoSo), file: chuan(d.file) };
-    (d._c.trich + ' ' + d._c.loai + ' ' + d._c.cq + ' ' + d._c.doiTac + ' ' + d._c.hoSo).split(/[^a-z0-9]+/).forEach(function (w) { if (w.length >= 2 && !/^\d+$/.test(w)) TU_DIEN[w] = (TU_DIEN[w] || 0) + 1; });
-  });
+  // chữ đã chuẩn hoá để tìm (tốn ~1 giây với cả công ty): dựng ngầm từng phần sau khi bảng đã hiện; gõ tìm trước khi xong thì làm nốt ngay
+  TU_DIEN = null; CHU = { ds: DOCS, den: 0 }; NHO_CHUAN = new Map();
+  setTimeout(dungChuNgam, 50);
+  // danh sách gợi ý (giá trị khác nhau + số văn bản + chữ đã chuẩn hoá): gõ không phải quét lại cả kho
+  var gom = function (lay) { var m = {}; DOCS.forEach(function (d) { var v = lay(d); if (v) m[v] = (m[v] || 0) + 1; }); return Object.keys(m).map(function (v) { return { v: v, n: m[v], c: chuan(v) }; }); };
+  GY_DS = { cq: gom(function (d) { return d.cq; }), doiTac: gom(function (d) { return d.doiTac; }), loai1: gom(function (d) { return d.loai1; }),
+    bo: Object.keys(BO).map(function (k) { return { k: k, c: chuan(BO[k].ten) }; }) };
   var boDau = Object.keys(BO)[0];
   S.sel = boDau ? 'bo:' + boDau : (DOCS[0] && DOCS[0].id);
 }
+
+var CHU = { ds: null, den: 0 };
+function dungChu(den) {
+  if (CHU.ds !== DOCS) CHU = { ds: DOCS, den: 0 };
+  for (var i = CHU.den, het = Math.min(den, DOCS.length); i < het; i++) {
+    var d = DOCS[i];
+    var c = d._c = { so: chuan(d.so), trich: chuan(d.trich), loai: chuanNho(d.loai + ' ' + d.loai1), cq: chuanNho(d.cq + ' ' + (d.cqGoc || '')), doiTac: chuanNho(d.doiTac + ' ' + (d.doiTacGoc || '')), hoSo: chuanNho(d.hoSo), file: chuan(d.file) };
+    d._all = c.so + ' | ' + c.trich + ' | ' + c.loai + ' | ' + c.cq + ' | ' + c.doiTac + ' | ' + c.hoSo + ' | ' + c.file;   // cùng thứ tự DIEM_TRUONG
+  }
+  CHU.den = Math.max(CHU.den, Math.min(den, DOCS.length));
+  if (CHU.den >= DOCS.length) NHO_CHUAN = new Map();
+}
+/** Chắc chắn mọi văn bản đã có chữ để tìm. */
+function duChu() { if (CHU.ds !== DOCS || CHU.den < DOCS.length) dungChu(DOCS.length); }
+function dungChuNgam() { if (CHU.ds === DOCS && CHU.den >= DOCS.length) return; dungChu((CHU.ds === DOCS ? CHU.den : 0) + 12000); setTimeout(dungChuNgam, 0); }
 
 /* ---------- thứ tự scan: tên file máy scan TIỀNTỐ_T<thùng>_<máy>_<ngày>_<số>.pdf (bản sao của lib/scan.js bên API) ---------- */
 function ngay8(s) {
@@ -726,7 +793,9 @@ function ngay8(s) {
   if (m < 1 || m > 12 || d < 1 || d > 31) return '';
   return y + ('0' + m).slice(-2) + ('0' + d).slice(-2);
 }
-function docTenScan(ten) {
+var NHO_SCAN = new Map();   // nhiều văn bản chung 1 file: đọc tên file một lần
+function docTenScan(ten) { var r = NHO_SCAN.get(ten); if (r === undefined) { r = docTenScan0(ten); NHO_SCAN.set(ten, r); } return r; }
+function docTenScan0(ten) {
   var p = String(ten || '').replace(/\.pdf$/i, '').replace(/\.pdf$/i, '').replace(/`/g, '').split(/[_\-\s]+/).filter(Boolean);
   if (p.length < 2 || !/^\d{1,6}$/.test(p[p.length - 1])) return null;
   var stt = +p.pop(), i = 0, tien = [], thung = '', may = '', ngay = '', m;
@@ -855,10 +924,18 @@ var LUAT_LOAI = [
   ['Phiếu gửi, phiếu chuyển', /phieu gui|phieu chuyen|transmittal/], ['Giấy biên nhận, xác nhận', /bien nhan|xac nhan|receipt|confirmation|acknowledg/],
   ['Lịch, giấy công tác', /lich |cong tac|travel/], ['Phiếu khảo sát, lấy ý kiến', /khao sat|lay y kien|survey/], ['Công văn', /cong van|phuc dap|letter|v\/v/]
 ];
-function phanLoai(t) { var c = chuan(t); for (var i = 0; i < LUAT_LOAI.length; i++) if (LUAT_LOAI[i][1].test(c)) return LUAT_LOAI[i][0]; return 'Khác'; }
+var NHO_LOAI = {};
+function phanLoai(t) {
+  if (NHO_LOAI[t] !== undefined) return NHO_LOAI[t];
+  var c = chuan(t), r = 'Khác';
+  for (var i = 0; i < LUAT_LOAI.length; i++) if (LUAT_LOAI[i][1].test(c)) { r = LUAT_LOAI[i][0]; break; }
+  return (NHO_LOAI[t] = r);
+}
 /** Gộp các cách viết của cùng một tên (hoa/thường, dấu chấm phẩy, "Co., Ltd") về cách viết hay gặp nhất; các công ty trong tập đoàn gộp cố định. */
 var TEN_CO_DINH = [[/crck2|aphivath/, 'CRCK2'], [/caosuchuse.*kamp|^crck$/, 'CRCK'], [/mtv.*beanheack|caosubeanheack/, 'BHVN'], [/beanheack/, 'BHCK'], [/tapdoancongnghiepcaosu/, 'Tập đoàn Công nghiệp Cao su Việt Nam']];
-function khoaTen(s) { return chuan(s).replace(/[^a-z0-9]/g, '').replace(/congtytnhh|congty|company|limited|coltd|ltd|cojsc|jsc/g, ''); }
+var NHO_KHOA_TEN = new Map();
+function khoaTen(s) { var r = NHO_KHOA_TEN.get(s); if (r === undefined) { r = khoaTen0(s); NHO_KHOA_TEN.set(s, r); } return r; }
+function khoaTen0(s) { return chuan(s).replace(/[^a-z0-9]/g, '').replace(/congtytnhh|congty|company|limited|coltd|ltd|cojsc|jsc/g, ''); }
 function gopTen(truong) {
   var dem = {}, chon = {};
   DOCS.forEach(function (d) { var v = d[truong]; if (!v) return; var k = khoaTen(v) || v; (dem[k] = dem[k] || {})[v] = (dem[k][v] || 0) + 1; });
@@ -887,7 +964,17 @@ function quaCot(d) {
   return true;
 }
 /* ---------- bộ máy tìm: viết tắt, "cụm", -loại trừ, năm / tháng, chấm điểm liên quan ---------- */
-var TU_DIEN = {}, KQ_P = {};
+var TU_DIEN = null, KQ_P = {};
+/** Từ điển từ (để gợi ý "có phải bạn muốn tìm"): chỉ dựng khi cần lần đầu. */
+function tuDien() {
+  if (TU_DIEN) return TU_DIEN;
+  duChu();
+  TU_DIEN = {};
+  DOCS.forEach(function (d) {
+    (d._c.trich + ' ' + d._c.loai + ' ' + d._c.cq + ' ' + d._c.doiTac + ' ' + d._c.hoSo).split(/[^a-z0-9]+/).forEach(function (w) { if (w.length >= 2 && !/^\d+$/.test(w)) TU_DIEN[w] = (TU_DIEN[w] || 0) + 1; });
+  });
+  return TU_DIEN;
+}
 var VIET_TAT = { hd: 'hop dong', qd: 'quyet dinh', tt: 'to trinh', bb: 'bien ban', cv: 'cong van', tb: 'thong bao', kh: 'ke hoach', bc: 'bao cao',
   pl: 'phu luc', tl: 'thanh ly', nt: 'nghiem thu', hsmt: 'ho so moi thau', pxk: 'phieu xuat kho', pnk: 'phieu nhap kho', gm: 'giay moi', ttr: 'to trinh' };
 var VIET_TAT_TEN = { hd: 'hợp đồng', qd: 'quyết định', tt: 'tờ trình', bb: 'biên bản', cv: 'công văn', tb: 'thông báo', kh: 'kế hoạch', bc: 'báo cáo',
@@ -918,9 +1005,16 @@ function coNguyen(txt, t) {
   return r.test(txt);
 }
 /** Chấm một văn bản: {ok, diem, khopO: các trường có khớp}. Tìm trong một trường thì chỉ xét trường đó. */
+var KHONG_KHOP = { ok: false };
 function chamDiem(d, P, truong) {
+  // lọc nhanh: phần lớn văn bản không chứa từ khoá ở đâu cả, loại ngay bằng 1 lần tìm chuỗi trên chữ gộp sẵn của mọi trường
+  if (truong === 'tat') {
+    var a = d._all;
+    for (var q = 0; q < P.tu.length; q++) { var w = P.tu[q]; if (a.indexOf(w) < 0 && !(VIET_TAT[w] && a.indexOf(VIET_TAT[w]) >= 0)) return KHONG_KHOP; }
+    for (var q2 = 0; q2 < P.cum.length; q2++) if (a.indexOf(P.cum[q2]) < 0) return KHONG_KHOP;
+  }
   var ds = truong === 'tat' ? DIEM_TRUONG : DIEM_TRUONG.filter(function (x) { return x[0] === truong; });
-  var tat = ds.map(function (x) { return d._c[x[0]]; }).join(' | '), diem = 0, khopO = {};
+  var tat = truong === 'tat' ? d._all : ds.map(function (x) { return d._c[x[0]]; }).join(' | '), diem = 0, khopO = {};
   for (var i = 0; i < P.tu.length; i++) {
     var t = P.tu[i], tot = 0;
     var chat = P.cx || P.bat.indexOf(t) >= 0;
@@ -949,6 +1043,7 @@ function tuHighlight(P) { var t = P.tu.concat(P.cum); P.tu.forEach(function (x) 
 /** Lọc theo từ khoá + lọc cột với một trạng thái cho trước (dùng cả để đếm thử khi gợi ý bỏ lọc). */
 function locVoi(q, truong) {
   var P = phanTich(q);
+  if (!P.rong) duChu();
   return DOCS.filter(function (d) {
     if (S.cty !== 'tat' && d.cty !== S.cty) return false;
     if (!quaCot(d)) return false;
@@ -964,8 +1059,9 @@ function tinh() {
   var khop = coDuLieu ? locVoi(S.q, S.truong) : [];
   var kq = khop.filter(function (d) { return quaLoc(d, S.nc, S.kieu, ''); }).sort(function (a, b) {
     var k = S.sap;
-    if (k === 'lq') return (b._diem - a._diem) || khoaNgay(b).localeCompare(khoaNgay(a));
+    if (k === 'lq') { var na = khoaNgay(a), nb = khoaNgay(b); return (b._diem - a._diem) || (nb > na ? 1 : nb < na ? -1 : 0); }
     if (k === 'scan') return soScan(a, b) * S.chieu;
+    if (k === 'ngay') { var xa = khoaNgay(a), xb = khoaNgay(b); return (xa > xb ? 1 : xa < xb ? -1 : 0) * S.chieu; }   // chuỗi ISO: so thẳng, nhanh hơn localeCompare
     var c = COT_MAP[k] || COT_MAP.ngay, x = c.sap(a), y = c.sap(b);
     return (typeof x === 'number' ? x - y : String(x || '').localeCompare(String(y || ''))) * S.chieu;
   });
@@ -1124,9 +1220,9 @@ function khoangCach(a, b, tran) {
 }
 function suaChinhTa(P) {
   var doi = false, tu = P.tu.map(function (t) {
-    if (t.length < 3 || /\d/.test(t) || VIET_TAT[t] || Object.keys(TU_DIEN).some(function (w) { return w.indexOf(t) >= 0; })) return t;
+    if (t.length < 3 || /\d/.test(t) || VIET_TAT[t] || Object.keys(tuDien()).some(function (w) { return w.indexOf(t) >= 0; })) return t;
     var tran = t.length <= 4 ? 1 : 2, tot = null, dTot = 9;
-    Object.keys(TU_DIEN).forEach(function (w) { var k = khoangCach(t, w, tran); if (k <= tran && (k < dTot || (k === dTot && TU_DIEN[w] > TU_DIEN[tot]))) { tot = w; dTot = k; } });
+    var TD = tuDien(); Object.keys(TD).forEach(function (w) { var k = khoangCach(t, w, tran); if (k <= tran && (k < dTot || (k === dTot && TU_DIEN[w] > TU_DIEN[tot]))) { tot = w; dTot = k; } });
     if (tot) { doi = true; return tot; }
     return t;
   });
@@ -1179,20 +1275,25 @@ function luuBoLoc() {
 
 /* ---------- gợi ý khi gõ ---------- */
 var GOI_Y = [], GY_CHON = -1;
+var GY_DS = { cq: [], doiTac: [], loai1: [], bo: [] }, HEN_GY;
+/** Gợi ý khi gõ: chờ ngừng gõ một chút rồi mới tính, để gõ không bị khựng. */
+function henGoiY() { clearTimeout(HEN_GY); HEN_GY = setTimeout(veGoiY, 120); }
 function veGoiY() {
   var hop = $('#goiYTim'), q = chuan(S.q).trim();
   GOI_Y = []; GY_CHON = -1;
   if (!q || q.length < 2 || !DOCS.length || S.cty !== 'tat' && !DOCS.some(function (d) { return d.cty === S.cty; })) { hop.hidden = true; return; }
   var nhom = [], them = function (ten, ds) { if (ds.length) nhom.push([ten, ds]); };
   var dau = function (s) { return chuan(s).indexOf(q) === 0 ? 0 : 1; };
+  duChu();
   var so = {}; DOCS.forEach(function (d) { if (d.so && d._c.so.indexOf(q) >= 0) so[d.so] = (so[d.so] || 0) + 1; });
   them('Số hiệu', Object.keys(so).sort(function (a, b) { return dau(a) - dau(b) || so[b] - so[a]; }).slice(0, 4).map(function (s) { return { kieu: 'so', gt: s, ten: s, phu: so[s] > 1 ? so[s] + ' văn bản' : '' }; }));
-  var bo = Object.keys(BO).filter(function (k) { return chuan(BO[k].ten).indexOf(q) >= 0; }).slice(0, 3);
+  var bo = []; for (var bi = 0; bi < GY_DS.bo.length && bo.length < 3; bi++) if (GY_DS.bo[bi].c.indexOf(q) >= 0) bo.push(GY_DS.bo[bi].k);
   them('Bộ hồ sơ', bo.map(function (k) { return { kieu: 'bo', gt: BO[k].ten, ten: BO[k].ten, phu: BO[k].ds.length + ' văn bản' }; }));
-  var cq = {}, dt = {}; DOCS.forEach(function (d) { if (d.cq && chuan(d.cq).indexOf(q) >= 0) cq[d.cq] = (cq[d.cq] || 0) + 1; if (d.doiTac && chuan(d.doiTac).indexOf(q) >= 0) dt[d.doiTac] = (dt[d.doiTac] || 0) + 1; });
+  var dem = function (ds, dk) { var m = {}; ds.forEach(function (x) { if (dk(x.c)) m[x.v] = x.n; }); return m; };
+  var cq = dem(GY_DS.cq, function (c) { return c.indexOf(q) >= 0; }), dt = dem(GY_DS.doiTac, function (c) { return c.indexOf(q) >= 0; });
   them('Cơ quan ban hành', Object.keys(cq).sort(function (a, b) { return cq[b] - cq[a]; }).slice(0, 3).map(function (s) { return { kieu: 'cq', gt: s, ten: s, phu: cq[s] + ' văn bản' }; }));
   them('Đối tác', Object.keys(dt).sort(function (a, b) { return dt[b] - dt[a]; }).slice(0, 3).map(function (s) { return { kieu: 'doiTac', gt: s, ten: s, phu: dt[s] + ' văn bản' }; }));
-  var lo = {}; DOCS.forEach(function (d) { if (chuan(d.loai1).indexOf(q) >= 0 || (VIET_TAT[q] && chuan(d.loai1).indexOf(VIET_TAT[q]) >= 0)) lo[d.loai1] = (lo[d.loai1] || 0) + 1; });
+  var lo = dem(GY_DS.loai1, function (c) { return c.indexOf(q) >= 0 || (VIET_TAT[q] && c.indexOf(VIET_TAT[q]) >= 0); });
   them('Loại văn bản', Object.keys(lo).sort(function (a, b) { return lo[b] - lo[a]; }).slice(0, 3).map(function (s) { return { kieu: 'loai', gt: s, ten: s, phu: lo[s] + ' văn bản' }; }));
   if (!nhom.length) { hop.hidden = true; return; }
   var h = '', tus = [q];
@@ -1428,7 +1529,7 @@ $('#oTim').addEventListener('input', function (e) {
   S.q = e.target.value; $('#xoaQ').hidden = !S.q;
   if (!S.sapTay) { if (!phanTich(S.q).rong) { S.sap = 'lq'; S.chieu = -1; } else if (S.sap === 'lq') { S.sap = 'ngay'; S.chieu = -1; } }
   if (!S.q) { S.sapTay = false; if (S.truongTuDong) { S.truong = 'tat'; S.truongTuDong = false; $('#chonTruong').value = 'tat'; } }
-  veGoiY(); clearTimeout(hen); hen = setTimeout(function () { datTrang1(); ve(); }, 150);
+  henGoiY(); clearTimeout(hen); hen = setTimeout(function () { datTrang1(); ve(); }, DOCS.length > 60000 ? 260 : 150);
 });
 $('#oTim').addEventListener('keydown', function (e) {
   var hop = $('#goiYTim'), mo = !hop.hidden && GOI_Y.length;
