@@ -209,7 +209,15 @@
     el.innerHTML = dong.length ? bang(dong.join('')) + (choDau ? '' : phan(T.trang, tong, soTrang))
       : choDau || KHO.loi ? '<div class="the rong">' + (choDau ? 'Đang tìm…' : 'Chưa có kết quả') + '</div>'
       : '<div class="the rong">Không có văn bản nào khớp. Thử bớt từ khoá, đổi "Tìm trong" về Tất cả trường hoặc chọn Mọi năm.</div>';
+    doCao();
   }
+  /** Danh sách cuộn bên trong: cao vừa màn hình khi hàng tab sát đầu màn hình (trừ thanh trang ở dưới). */
+  function doCao() {
+    var k = $k('#tcKq .tc-khung'), t = document.querySelector('.ck-tabs'); if (!k || !t || khung.hidden) return;
+    var tren = k.getBoundingClientRect().top - t.getBoundingClientRect().top + 8, duoi = $k('#tcKq .tc-trang') ? 58 : 16;
+    document.documentElement.style.setProperty('--tc-cao', Math.max(360, Math.round(window.innerHeight - tren - duoi)) + 'px');
+  }
+  window.addEventListener('resize', function () { if (khung) doCao(); });
   /** Đổi điều kiện tìm: về trang 1. */
   function timLai() { T.trang = 1; T.mo = {}; locSo(); timKho(); }
 
@@ -365,7 +373,9 @@
       var tr = t.closest('[data-tct]');
       if (tr) {
         T.trang = Number(tr.dataset.tct); timKho();
-        $k('.tc-thanh').scrollIntoView({ block: 'start' }); return;
+        var kb = $k('#tcKq .tc-khung'); if (kb) kb.scrollTop = 0;
+        if (typeof veDauTab === 'function') veDauTab(); else $k('.tc-thanh').scrollIntoView({ block: 'start' });
+        return;
       }
       if (t.closest('[data-tcthu]')) { timKho(true); return; }
       if (t.closest('a')) return;                                // link phiếu, nút Base, tải file: để trình duyệt tự xử lý
@@ -383,6 +393,10 @@
       var p = t.closest('[data-tcp]');
       if (p) location.hash = '#/phieu/' + p.dataset.tcp;
     });
+    khung.addEventListener('wheel', function (e) {
+      var t = document.querySelector('.ck-tabs');
+      if (e.deltaY > 0 && t && t.getBoundingClientRect().top > 12 && e.target.closest('.tc-khung') && typeof veDauTab === 'function') veDauTab();
+    }, { passive: true });
     document.addEventListener('keydown', function (e) { if (e.key !== 'Escape') return; if (XEM) { XEM = null; veXem(); } else if (BOCT) { BOCT = null; veBo(); } });
   }
 

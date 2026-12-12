@@ -20,7 +20,7 @@
 <link rel="preconnect" href="https://document-search-api-319700450833.us-central1.run.app" crossorigin>
 <link rel="preload" href="https://document-search-api-319700450833.us-central1.run.app/api/vanthu" as="fetch" crossorigin>
 <link rel="stylesheet" href="crck.css?v=10">
-<link rel="stylesheet" href="tim_chung.css?v=5">
+<link rel="stylesheet" href="tim_chung.css?v=6">
 <link rel="stylesheet" href="nop.css?v=3">
 <link rel="stylesheet" href="lich.css?v=16">
 <style>
@@ -505,7 +505,7 @@ dl.tt{font-size:14px;gap:7px 12px;grid-template-columns:132px minmax(0,1fr)}
 
 <script src="crck.js?v=11"></script>
 <script src="lich.js?v=14"></script>
-<script src="tim_chung.js?v=7"></script>
+<script src="tim_chung.js?v=8"></script>
 <script src="nop.js?v=3"></script>
 <script>
 'use strict';
@@ -797,18 +797,25 @@ function dangSoHoa() { return S.tab === 'cn' && !dangNop() && S.soHoa; }
 function veSoHoa(hien) {
   var k = $('#khungSoHoa');
   if (!hien) { if (k) k.hidden = true; return; }
+  var vuaMo = !k || k.hidden;
   if (!k) {
     k = document.createElement('iframe'); k.id = 'khungSoHoa'; k.className = 'khung-so-hoa'; k.title = 'Văn thư số hóa: tìm kiếm tài liệu'; k.src = 'tracuu2.html?nhung=1';
     $('#man').parentNode.appendChild(k);
+    // cuộn trong khung khi trang ngoài chưa tới hàng tab: kéo trang ngoài xuống cho khung đầy màn hình trước
+    k.addEventListener('load', function () {
+      try { k.contentWindow.addEventListener('wheel', function (e) { if (e.deltaY > 0 && !sh_DaToi()) veDauTab(); }, { passive: true }); } catch (x) {}
+    });
   }
   k.hidden = false;
   clearTimeout(window._tgCao); $('#man').style.minHeight = '';
   doCaoSoHoa();
+  if (vuaMo) requestAnimationFrame(function () { doCaoSoHoa(); veDauTab(); });   // mở số hóa (kể cả mở thẳng #/so-hoa): tự cuộn tới hàng tab
 }
+function sh_DaToi() { var t = document.querySelector('.ck-tabs'); return !t || t.getBoundingClientRect().top <= 12; }
 /** Cao vừa màn hình khi trang đã cuộn tới hàng tab. */
 function doCaoSoHoa() {
   var k = $('#khungSoHoa'), t = document.querySelector('.ck-tabs'); if (!k || k.hidden || !t) return;
-  var tren = Math.round(k.getBoundingClientRect().top - t.getBoundingClientRect().top) + 16;
+  var tren = Math.round(k.getBoundingClientRect().top - t.getBoundingClientRect().top) + 16;   // khung kéo dài tới đáy màn hình khi hàng tab sát đầu màn hình
   document.documentElement.style.setProperty('--sh-cao', 'calc(100dvh - ' + tren + 'px)');
 }
 window.addEventListener('resize', doCaoSoHoa);
