@@ -1490,17 +1490,19 @@ function benXN() {
     aIc(linkXem(d.driveId), IC_DRIVE, 'Mở file đang xem trong Google Drive') + '</div>' +
     '<span style="font-size:12px;color:var(--chu-4)">Xem và tải qua Google Drive — cần đăng nhập tài khoản có quyền xem thư mục lưu trữ.</span></div>';
 }
+/** Văn bản cắt được trang qua máy chủ (/api/tc2pdf — hiện chỉ BHCK · TCHC): trả link PDF chỉ gồm trang của văn bản, không thì rỗng. */
+function linkCat(d) { return viTri(d) && d.cty === 'BHCK' && d.phong === 'TCHC' ? API_GOC + '/api/tc2pdf/' + encodeURIComponent(d.driveId) + '?tu=' + d.trangTu + '&den=' + d.trangDen : ''; }
 function popupXN() {
   var X = S.xn, b = X.bo ? BO[X.bo] : null, d = timDoc(X.id) || (b && b.ds[0]);
   if (!d) return '';
   var ds = b ? b.ds : [d], i = ds.indexOf(d), caBo = b && X.caBo;
   var khung = caBo
     ? '<div class="xem-cuon" id="xemCuon">' + ds.map(function (y, j) {
-        var trung = ds.findIndex(function (z) { return z.driveId === y.driveId; }) < j, vt = y.trangTu ? ' · tr. ' + y.trangTu + (y.trangDen > y.trangTu ? '–' + y.trangDen : '') : '';
+        var cat = linkCat(y), trung = !cat && ds.findIndex(function (z) { return z.driveId === y.driveId && !linkCat(z); }) < j, vt = y.trangTu ? ' · tr. ' + y.trangTu + (y.trangDen > y.trangTu ? '–' + y.trangDen : '') : '';
         return '<section class="xn-phan" data-vb="' + esc(y.id) + '"><div class="xn-nhan"><span class="cham" style="background:' + MAU_VB[j % MAU_VB.length] + ';margin:0"></span><b>' + (j + 1) + '. ' + esc(y.loai) + '</b><span>' + esc(y.trich) + '</span><span class="so">' + y.soTrang + ' trang' + vt + '</span></div>' +
-          (trung ? '' : '<iframe class="xn-khung" data-trang="' + Math.max(1, y.tongTrangFile || y.soTrang) + '" title="' + esc(y.file) + '" src="https://drive.google.com/file/d/' + encodeURIComponent(y.driveId) + '/preview" loading="lazy"></iframe>') + '</section>';
+          (trung ? '' : '<iframe class="xn-khung" data-trang="' + Math.max(1, cat ? y.soTrang : (y.tongTrangFile || y.soTrang)) + '" title="' + esc(y.file) + '" src="' + (cat || 'https://drive.google.com/file/d/' + encodeURIComponent(y.driveId) + '/preview') + '" loading="lazy"></iframe>') + '</section>';
       }).join('') + '</div>'
-    : '<iframe title="Xem nhanh ' + esc(d.file) + '" src="' + (viTri(d) && d.cty === 'BHCK' && d.phong === 'TCHC' ? API_GOC + '/api/tc2pdf/' + encodeURIComponent(d.driveId) + '?tu=' + d.trangTu + '&den=' + d.trangDen : 'https://drive.google.com/file/d/' + encodeURIComponent(d.driveId) + '/preview') + '" allow="autoplay"></iframe>';
+    : '<iframe title="Xem nhanh ' + esc(d.file) + '" src="' + (linkCat(d) || 'https://drive.google.com/file/d/' + encodeURIComponent(d.driveId) + '/preview') + '" allow="autoplay"></iframe>';
   return '<div class="phu-nen xn" data-nen="xn"><div class="hop-thoai" role="dialog" aria-modal="true" aria-label="Xem nhanh" style="max-width:1200px;overflow:hidden">' +
     '<div class="hop-dau" style="flex-wrap:wrap;padding:12px 16px"><div style="flex:1 1 320px;min-width:0"><b style="font-size:16px;display:block">' + esc(b ? b.ten : d.loai + (d.so ? ' ' + d.so : '')) + '</b>' +
     '<span style="font-size:12.5px;color:var(--chu-4)">' + (caBo ? 'Cả bộ · ' + b.nFile + ' file · ' + soVN(b.soTrang) + ' trang' : esc(d.file) + ' · ' + (d.soTrang || '?') + ' trang' + (viTri(d) ? ' · ' + viTri(d) : '') + (b ? ' · văn bản ' + (i + 1) + '/' + ds.length + ' trong bộ' : '')) + '</span></div>' +
