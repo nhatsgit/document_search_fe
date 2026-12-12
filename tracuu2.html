@@ -1507,8 +1507,8 @@ function benXN() {
     aIc(linkXem(d.driveId), IC_DRIVE, 'Mở file đang xem trong Google Drive') + '</div>' +
     '<span style="font-size:12px;color:var(--chu-4)">Xem và tải qua Google Drive — cần đăng nhập tài khoản có quyền xem thư mục lưu trữ.</span></div>';
 }
-/** Văn bản cắt được trang qua máy chủ (/api/tc2pdf — hiện chỉ BHCK · TCHC): trả link PDF chỉ gồm trang của văn bản, không thì rỗng. */
-function linkCat(d) { return viTri(d) && d.cty === 'BHCK' && d.phong === 'TCHC' ? API_GOC + '/api/tc2pdf/' + encodeURIComponent(d.driveId) + '?tu=' + d.trangTu + '&den=' + d.trangDen : ''; }
+/** Văn bản là một phần của file: link PDF chỉ gồm trang của văn bản (máy chủ cắt qua /api/tc2pdf, mọi phòng từ 12/12/2026); không thì rỗng. */
+function linkCat(d) { return viTri(d) && d.driveId ? API_GOC + '/api/tc2pdf/' + encodeURIComponent(d.driveId) + '?tu=' + d.trangTu + '&den=' + d.trangDen : ''; }
 function popupXN() {
   var X = S.xn, b = X.bo ? BO[X.bo] : null, d = timDoc(X.id) || (b && b.ds[0]);
   if (!d) return '';
