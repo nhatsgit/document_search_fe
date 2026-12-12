@@ -1353,6 +1353,8 @@ function vePopup() {
   $('#popup').innerHTML = h;
   coKhungXN();
   document.body.style.overflow = h ? 'hidden' : '';
+  // nhúng trong Văn thư số hóa: có popup thì xin trang ngoài phóng khung ra toàn màn hình (popup to, không bị bó trong khung)
+  if (document.documentElement.classList.contains('nhung') && window.parent !== window) try { window.parent.postMessage({ tc2PhongTo: !!h }, location.origin); } catch (e) {}
 }
 /* Bộ lọc: mặc định chỉ hiện các trường quan trọng (loại văn bản, năm, khoảng ngày); các trường khác thêm bằng "+ Thêm trường lọc".
    Trường phụ đang có giá trị thì luôn hiện. */

@@ -449,7 +449,8 @@ dl.tt{font-size:14px;gap:7px 12px;grid-template-columns:132px minmax(0,1fr)}
 }
 /* Văn thư số hóa: Tra cứu 2.0 nhúng nguyên trang, cuộn bên trong khung */
 .khung-so-hoa{display:block;width:100%;height:var(--sh-cao,80dvh);min-height:480px;margin-top:10px;border:0;background:transparent}
-.khung-so-hoa[hidden]{display:none}   /* display:block ở trên đè thuộc tính hidden */
+.khung-so-hoa[hidden]{display:none}
+.khung-so-hoa.phong-to{position:fixed;inset:0;width:100vw;height:100dvh;min-height:0;margin:0;z-index:1000;background:transparent}   /* display:block ở trên đè thuộc tính hidden */
 .chon-mb{display:none}
 @media (max-width:720px){
   /* Điện thoại: bộ lọc là ô chọn thả xuống; sổ chọn bằng một ô; thanh tìm sổ gọn lại */
@@ -819,6 +820,13 @@ function doCaoSoHoa() {
   document.documentElement.style.setProperty('--sh-cao', 'calc(100dvh - ' + tren + 'px)');
 }
 window.addEventListener('resize', doCaoSoHoa);
+/* Tra cứu 2.0 trong khung mở popup (xem nhanh, chi tiết…): phóng khung ra toàn màn hình; đóng popup thì trả về chỗ cũ */
+window.addEventListener('message', function (e) {
+  if (e.origin !== location.origin || !e.data || typeof e.data.tc2PhongTo !== 'boolean') return;
+  var k = $('#khungSoHoa'); if (!k || e.source !== k.contentWindow) return;
+  k.classList.toggle('phong-to', e.data.tc2PhongTo);
+  document.body.style.overflow = e.data.tc2PhongTo ? 'hidden' : '';
+});
 var HINH_VT = {
   ds: '<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>', dongho: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   canh: '<path d="M12 3 2.5 20h19z"/><path d="M12 10v4M12 17h.01"/>', lech: '<path d="M4 8h13l-3-3M20 16H7l3 3"/>',
