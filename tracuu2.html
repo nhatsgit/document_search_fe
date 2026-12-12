@@ -297,6 +297,10 @@ tr.bo .trich{font-weight:700;color:#0A3D2E}
 @media (min-width:901px){
   body.co-phai .phai-cot{display:block;flex:0 0 340px;max-width:340px;position:sticky;top:calc(var(--cao-tim,0px) + 10px);max-height:calc(100vh - var(--cao-tim,0px) - 20px);overflow-y:auto}
   body.co-phai .giua{flex:1 1 0}
+  /* thẻ bộ hồ sơ: cuộn trong thẻ, 2 nút xem ghim ở đáy khung nên luôn thấy */
+  body.co-phai .phai-cot.co-bo{overflow:hidden;display:flex;flex-direction:column}
+  .phai-cot.co-bo .tom.bo{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:0}
+  .phai-cot.co-bo .tom.bo .nut-bo{position:sticky;bottom:0;z-index:1;background:var(--the);margin:0 -16px;padding:10px 16px 14px;border-top:1px solid var(--vien-2);box-shadow:0 -6px 10px -8px rgba(0,0,0,.18)}
 }
 @media (min-width:901px) and (max-width:1250px){ body.co-phai .phai-cot{flex-basis:290px;max-width:290px} }
 .dau-truong{display:flex;align-items:center;gap:8px}
@@ -1321,16 +1325,18 @@ function vePhai() {
   var el = $('#cotPhai');
   if (!coPhai()) { el.innerHTML = ''; return; }
   var b = boDangXem();
+  el.classList.remove('co-bo');
   if (b) {
-    el.innerHTML = '<div class="the tom"><div style="display:flex;gap:6px;align-items:flex-start"><span style="flex:1;min-width:0"><span class="nhan-bo" style="font-size:12px;padding:2px 9px">' + IC.thu + 'Bộ hồ sơ · ' + b.ds.length + ' văn bản</span></span><button type="button" class="dong-phai" data-act="dongPhai" aria-label="Đóng thẻ chi tiết" title="Đóng">×</button></div>' +
+    el.classList.add('co-bo');
+    el.innerHTML = '<div class="the tom bo"><div style="display:flex;gap:6px;align-items:flex-start"><span style="flex:1;min-width:0"><span class="nhan-bo" style="font-size:12px;padding:2px 9px">' + IC.thu + 'Bộ hồ sơ · ' + b.ds.length + ' văn bản</span></span><button type="button" class="dong-phai" data-act="dongPhai" aria-label="Đóng thẻ chi tiết" title="Đóng">×</button></div>' +
       '<div style="display:flex;gap:8px;align-items:flex-start"><h2 style="flex:1">' + esc(b.ten) + '</h2>' + nutChep('bo-ten', b.ten) + '</div>' +
       dl([['Thùng', b.thung], ['Số trang', soVN(b.soTrang) + ' trang'], ['Khoảng ngày', ngayBo(b)], ['Cơ quan', khac(b, 'cq').join('; ')], ['Đối tác', khac(b, 'doiTac').join('; ')]], 'bo-') +
-      '<div style="display:flex;flex-direction:column;gap:6px"><span class="tieu-nho" style="margin:0">Các văn bản trong bộ</span>' +
+      '<div class="vung-ds" style="display:flex;flex-direction:column;gap:6px"><span class="tieu-nho" style="margin:0">Các văn bản trong bộ</span>' +
       '<div class="thanh-trang" aria-hidden="true">' + b.ds.map(function (d, i) { return '<span style="flex:' + Math.max(1, d.soTrang) + ' 1 0;background:' + MAU_VB[i % MAU_VB.length] + '"></span>'; }).join('') + '</div>' +
       '<div class="ds-bo">' + b.ds.map(function (d, i) {
         return '<button type="button" data-chon-con="' + esc(d.id) + '"><span class="cham" style="background:' + MAU_VB[i % MAU_VB.length] + '"></span><span style="flex:1;min-width:0"><b>' + esc(d.loai) + '</b> ' + (d.so ? '<span class="ma" style="font-size:12px">' + esc(d.so) + '</span>' : '') + '<br>' + esc(d.trich) + '</span><span class="so" style="font-size:12px;color:var(--chu-4);white-space:nowrap">' + d.soTrang + ' tr.</span></button>';
       }).join('') + '</div></div>' +
-      '<div style="display:flex;flex-direction:column;gap:8px"><button type="button" class="nut-to" data-bo-ct="' + esc(b.ma) + '">Xem chi tiết bộ hồ sơ</button>' +
+      '<div class="nut-bo" style="display:flex;flex-direction:column;gap:8px"><button type="button" class="nut-to" data-bo-ct="' + esc(b.ma) + '">Xem chi tiết bộ hồ sơ</button>' +
       '<button type="button" class="nut-to vien" data-xn-bo="' + esc(b.ma) + '">' + IC.mat + 'Xem nhanh cả bộ · ' + soVN(b.soTrang) + ' trang</button></div></div>';
     return;
   }
