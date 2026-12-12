@@ -1324,11 +1324,25 @@ function chonGoiY(i) {
 /** Văn bản chiếm một phần của file PDF: "trang 2–4 / 8 trang của file". Rỗng nếu văn bản là cả file. */
 function viTri(d) { return d.trangTu && d.tongTrangFile > d.soTrang ? 'trang ' + d.trangTu + (d.trangDen > d.trangTu ? '–' + d.trangDen : '') + ' / ' + d.tongTrangFile + ' trang của file' : ''; }
 function timDoc(id) { for (var i = 0; i < DOCS.length; i++) if (DOCS[i].id === id) return DOCS[i]; return null; }
+/** Thẻ bên phải chưa dính lên đầu (còn nằm dưới thanh công cụ): giới hạn cao theo chỗ còn thấy để 2 nút ở đáy không bị khuất. */
+function doCaoPhai() {
+  var el = $('#cotPhai'); if (!el || !el.firstChild) return;
+  var tren = Math.max(0, el.getBoundingClientRect().top), day = window.innerHeight;
+  // nhúng trong Văn thư: khung có thể dài quá màn hình trang ngoài — lấy đáy phần thật sự nhìn thấy
+  try { var f = window.frameElement; if (f && !document.documentElement.classList.contains('nhung-popup')) { var ft = f.getBoundingClientRect().top; day = Math.min(day, window.parent.innerHeight - ft); tren = Math.max(tren, -ft); } } catch (e) {}
+  el.style.maxHeight = Math.max(260, day - tren - 10) + 'px';
+}
+try { if (window.frameElement) { window.parent.addEventListener('scroll', henCaoPhai, { passive: true }); window.parent.addEventListener('resize', henCaoPhai); } } catch (e) {}
+var _henCaoPhai = 0;
+function henCaoPhai() { if (!_henCaoPhai) _henCaoPhai = requestAnimationFrame(function () { _henCaoPhai = 0; doCaoPhai(); }); }
+window.addEventListener('scroll', henCaoPhai, { passive: true });
+window.addEventListener('resize', henCaoPhai);
 function vePhai() {
   var el = $('#cotPhai');
   if (!coPhai()) { el.innerHTML = ''; return; }
   var b = boDangXem();
   el.classList.remove('co-bo');
+  requestAnimationFrame(doCaoPhai);
   if (b) {
     el.classList.add('co-bo');
     el.innerHTML = '<div class="the tom bo"><div style="display:flex;gap:6px;align-items:flex-start"><span style="flex:1;min-width:0"><span class="nhan-bo" style="font-size:12px;padding:2px 9px">' + IC.thu + 'Bộ hồ sơ · ' + b.ds.length + ' văn bản</span></span><button type="button" class="dong-phai" data-act="dongPhai" aria-label="Đóng thẻ chi tiết" title="Đóng">×</button></div>' +
