@@ -239,6 +239,9 @@ tr.bo .trich{font-weight:700;color:#0A3D2E}
 .nut-to.vien{border:1px solid var(--o);background:var(--the);color:var(--chu);font-weight:500}
 .ds-bo button{display:flex;gap:10px;align-items:flex-start;text-align:left;border:0;border-bottom:1px solid var(--vien-2);background:none;padding:7px 0;cursor:pointer;width:100%;font-size:13px}
 .ds-bo button:hover{background:var(--row-hover)}
+.ds-bo .muc-bo{border-radius:8px;padding:0 4px;margin:0 -4px}
+.ds-bo .muc-bo.dang-xem{background:var(--xanh-nen);box-shadow:inset 4px 0 0 var(--xanh),0 0 0 2px var(--xanh);scroll-margin:8px}
+.ds-bo .muc-bo.dang-xem button b{color:var(--xanh)}
 .cham{flex:none;width:10px;height:10px;margin-top:5px;border-radius:3px}
 .thanh-trang{display:flex;height:10px;border-radius:5px;overflow:hidden;gap:2px}
 
@@ -1373,7 +1376,11 @@ function vePopup() {
   if (S.boCt) h += popupBo();
   if (S.ct) h += popupCT();
   if (S.xn) h += popupXN();
+  // đổi văn bản trong xem nhanh: giữ chỗ cuộn của danh sách bên phải, chỉ kéo tới văn bản đang xem nếu nó đang khuất
+  var benCu = $('#xemBen'), cuonBen = benCu ? benCu.scrollTop : 0;
   $('#popup').innerHTML = h;
+  var ben = $('#xemBen');
+  if (ben) { if (benCu) ben.scrollTop = cuonBen; var m = ben.querySelector('.muc-bo.dang-xem'); if (m) m.scrollIntoView({ block: 'nearest' }); }
   coKhungXN();
   document.body.style.overflow = h ? 'hidden' : '';
   // nhúng trong Văn thư số hóa: có popup thì xin trang ngoài phóng khung ra toàn màn hình (popup to, không bị bó trong khung)
@@ -1512,7 +1519,7 @@ function benXN() {
     (b ? '<div style="display:flex;align-items:center;gap:8px;margin-top:4px"><span class="tieu-nho" style="margin:0;flex:1">Các văn bản trong bộ</span>' +
       '<button type="button" class="lk" data-act="xnCaBo">' + (X.caBo ? 'Chỉ xem văn bản này' : 'Xem cả bộ · ' + soVN(b.soTrang) + ' trang') + '</button></div>' +
       '<div class="ds-bo">' + ds.map(function (y, j) {
-        return '<div style="display:flex;align-items:flex-start;gap:4px' + (y === d ? ';background:var(--xanh-nen)' : '') + '"><button type="button" data-xn-chon="' + esc(y.id) + '"' + (y === d ? ' aria-current="true"' : '') + ' style="border-bottom:0"><span class="cham" style="background:' + MAU_VB[j % MAU_VB.length] + '"></span><span style="flex:1;min-width:0"><b>' + esc(y.loai) + '</b><br>' + esc(y.trich) + '</span><span class="so" style="font-size:12px;color:var(--chu-4);white-space:nowrap">' + y.soTrang + ' tr.</span></button>' +
+        return '<div class="muc-bo' + (y === d ? ' dang-xem' : '') + '" style="display:flex;align-items:flex-start;gap:4px"><button type="button" data-xn-chon="' + esc(y.id) + '"' + (y === d ? ' aria-current="true"' : '') + ' style="border-bottom:0"><span class="cham" style="background:' + MAU_VB[j % MAU_VB.length] + '"></span><span style="flex:1;min-width:0"><b>' + esc(y.loai) + '</b><br>' + esc(y.trich) + '</span><span class="so" style="font-size:12px;color:var(--chu-4);white-space:nowrap">' + y.soTrang + ' tr.</span></button>' +
           '<a class="nut-icon" style="width:30px;height:30px;margin-top:6px" href="' + linkTai(y.driveId) + '" target="_blank" rel="noopener" title="Tải file này" aria-label="Tải ' + esc(y.file) + '">' + IC_TAI + '</a></div>';
       }).join('') + '</div>' : '') +
     '<div style="margin-top:auto;display:flex;flex-direction:column;gap:8px"><div class="cum">' +
@@ -1557,7 +1564,9 @@ function coKhungXN() {
   });
 }
 function capNhatDauXN() {
-  $('#xemBen').innerHTML = benXN();
+  var ben = $('#xemBen'), y = ben.scrollTop;
+  ben.innerHTML = benXN(); ben.scrollTop = y;
+  var m = ben.querySelector('.muc-bo.dang-xem'); if (m) m.scrollIntoView({ block: 'nearest' });
   var b = BO[S.xn.bo], i = b.ds.indexOf(timDoc(S.xn.id)), nut = document.querySelectorAll('[data-nen="xn"] .hop-dau .nut-vuong');
   if (nut.length === 2) { nut[0].disabled = i <= 0; nut[1].disabled = i >= b.ds.length - 1; }
 }
