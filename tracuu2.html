@@ -1700,9 +1700,14 @@ document.addEventListener('pointerup', function () {
 document.addEventListener('dblclick', function (e) { var k = e.target.closest && e.target.closest('[data-keo]'); if (k) { delete CFG.rong[k.dataset.keo]; luuCfg(); veDauBang(); } });
 /** Đổi trang: đưa đầu danh sách lên ngay dưới thanh tìm. */
 function lenDau() {
-  // nhúng trong Văn thư số hóa: đổi trang thì về ngang ô tìm kiếm (thấy ô tìm + đầu bảng); trang riêng: về đầu danh sách
-  var y = document.documentElement.classList.contains('nhung') ? Math.max(0, $('.tim').getBoundingClientRect().top + window.scrollY - 8)
-    : $('.giua').getBoundingClientRect().top + window.scrollY - (manNho() ? 0 : $('.tim').offsetHeight) - 8;
+  // nhúng trong Văn thư số hóa: đổi trang thì về đầu khung (ô tìm đang dính trên nên không lấy vị trí của nó được),
+  // và nếu trang ngoài đã cuộn qua đầu khung thì kéo trang ngoài về cho thấy đầu khung; trang riêng: về đầu danh sách
+  if (document.documentElement.classList.contains('nhung')) {
+    window.scrollTo({ top: 0 });
+    try { var f = window.frameElement, r = f && f.getBoundingClientRect(); if (r && r.top < 0) window.parent.scrollBy({ top: r.top - 8 }); } catch (e) { /* khác nguồn: bỏ qua */ }
+    return;
+  }
+  var y = $('.giua').getBoundingClientRect().top + window.scrollY - (manNho() ? 0 : $('.tim').offsetHeight) - 8;
   if (window.scrollY > y) window.scrollTo({ top: y });
 }
 /** Tải lần lượt mọi file của bộ qua Drive (cách nhau 0,7 giây để trình duyệt không gộp / chặn). */
