@@ -239,8 +239,11 @@ tr.bo .trich{font-weight:700;color:#0A3D2E}
 .nut-to.vien{border:1px solid var(--o);background:var(--the);color:var(--chu);font-weight:500}
 .ds-bo button{display:flex;gap:10px;align-items:flex-start;text-align:left;border:0;border-bottom:1px solid var(--vien-2);background:none;padding:7px 0;cursor:pointer;width:100%;font-size:13px}
 .ds-bo button:hover{background:var(--row-hover)}
-.ds-bo .muc-bo{border-radius:8px;padding:0 4px;margin:0 -4px}
-.ds-bo .muc-bo.dang-xem{background:var(--xanh-nen);box-shadow:inset 4px 0 0 var(--xanh),0 0 0 2px var(--xanh);scroll-margin:8px}
+/* viền nằm TRONG ô (không tràn ra ngoài vùng cuộn nên không bị cắt); di chuột tô cả ô, không tô riêng nút */
+.ds-bo .muc-bo{border:2px solid transparent;border-radius:8px;padding:0 6px;margin-bottom:2px}
+.ds-bo .muc-bo button:hover{background:none}
+.ds-bo .muc-bo:hover:not(.dang-xem){background:var(--row-hover)}
+.ds-bo .muc-bo.dang-xem{background:var(--xanh-nen);border-color:var(--xanh);box-shadow:inset 3px 0 0 var(--xanh);scroll-margin:8px}
 .ds-bo .muc-bo.dang-xem button b{color:var(--xanh)}
 .cham{flex:none;width:10px;height:10px;margin-top:5px;border-radius:3px}
 .thanh-trang{display:flex;height:10px;border-radius:5px;overflow:hidden;gap:2px}
