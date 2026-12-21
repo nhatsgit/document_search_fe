@@ -296,6 +296,11 @@ tr.bo .trich{font-weight:700;color:#0A3D2E}
   .phu-nen.xn .xem-than{flex:1 1 auto;min-height:0;flex-wrap:nowrap}
   .phu-nen.xn .xem-than iframe{min-height:0;height:auto}
   .phu-nen.xn .xem-ben,.phu-nen.xn .xem-cuon{max-height:none}
+  /* cột phải: phần "Đang xem" + tiêu đề danh sách ở trên và các nút ở dưới đứng yên, chỉ danh sách văn bản cuộn */
+  .phu-nen.xn .xem-ben{overflow:hidden}
+  .xem-ben .nut-xem{white-space:nowrap;padding-left:10px;padding-right:10px}
+  .phu-nen.xn .xem-ben>*{flex-shrink:0}
+  .phu-nen.xn .xem-ben>.ds-bo{flex:1 1 auto;min-height:60px;overflow-y:auto;overscroll-behavior:contain;margin:0 -14px;padding:0 14px}
 }
 .xn-phan{display:flex;flex-direction:column;gap:6px}
 .xn-nhan{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--the);border-radius:10px;padding:8px 12px;font-size:13px;position:sticky;top:-12px;z-index:1;box-shadow:0 1px 4px rgba(0,0,0,.08)}
@@ -1424,14 +1429,14 @@ function vePopup() {
   if (S.ct) h += popupCT();
   if (S.xn) h += popupXN();
   // đổi văn bản trong xem nhanh: giữ chỗ cuộn của danh sách bên phải, chỉ kéo tới văn bản đang xem nếu nó đang khuất
-  var benCu = $('#xemBen'), cuonBen = benCu ? benCu.scrollTop : 0;
+  var benCu = $('#xemBen'), cuonBen = benCu ? benCu.scrollTop : 0, dsCu = benCu && benCu.querySelector('.ds-bo'), cuonDs = dsCu ? dsCu.scrollTop : 0;
   $('#popup').innerHTML = h;
   dongBoLink();
   // tab "File scan trước / sau": cuộn danh sách tới chỗ văn bản / bộ đang xem
   var dsLc = document.querySelector('.ds-lc.cuon'), nayLc = dsLc && dsLc.querySelector('.lc-bo-nay, .lc.nay');
   if (nayLc) dsLc.scrollTop = Math.max(0, nayLc.getBoundingClientRect().top - dsLc.getBoundingClientRect().top - 60);
   var ben = $('#xemBen');
-  if (ben) { if (benCu) ben.scrollTop = cuonBen; var m = ben.querySelector('.muc-bo.dang-xem'); if (m) m.scrollIntoView({ block: 'nearest' }); }
+  if (ben) { if (benCu) { ben.scrollTop = cuonBen; var dsMoi = ben.querySelector('.ds-bo'); if (dsMoi) dsMoi.scrollTop = cuonDs; } var m = ben.querySelector('.muc-bo.dang-xem'); if (m) m.scrollIntoView({ block: 'nearest' }); }
   coKhungXN();
   document.body.style.overflow = h ? 'hidden' : '';
   // nhúng trong Văn thư số hóa: có popup thì xin trang ngoài phóng khung ra toàn màn hình (popup to, không bị bó trong khung)
@@ -1578,7 +1583,7 @@ function benXN() {
     '<div style="margin-top:auto;display:flex;flex-direction:column;gap:8px"><div class="cum">' +
     '<button type="button" class="nut chinh nut-xem" style="flex:1;justify-content:center" data-ct="' + esc(d.id) + '" data-tu-xn="1" title="Xem đầy đủ chi tiết văn bản đang xem">' + IC.mo + 'Chi tiết</button>' +
     (b && X.caBo ? btnIc('data-act="taiBo"', IC_TAI, 'Tải cả bộ (' + b.nFile + ' file)', 'bo') : aIc(linkTai(d.driveId), IC_TAI, 'Tải xuống file này')) +
-    aIc(linkXem(d.driveId), IC_DRIVE, 'Mở file đang xem trong Google Drive') + '</div>' +
+    aIc(linkXem(d.driveId), IC_DRIVE, 'Mở file đang xem trong Google Drive') + btnIc('data-act="chepLink"', IC.link, X.caBo ? 'Sao chép link cả bộ để gửi người khác' : 'Sao chép link văn bản đang xem để gửi người khác') + '</div>' +
     '<span style="font-size:12px;color:var(--chu-4)">Xem và tải qua Google Drive — cần đăng nhập tài khoản có quyền xem thư mục lưu trữ.</span></div>';
 }
 /** Văn bản là một phần của file: link PDF chỉ gồm trang của văn bản (máy chủ cắt qua /api/tc2pdf, mọi phòng từ 12/12/2026); không thì rỗng. */
@@ -1617,8 +1622,8 @@ function coKhungXN() {
   });
 }
 function capNhatDauXN() {
-  var ben = $('#xemBen'), y = ben.scrollTop;
-  ben.innerHTML = benXN(); ben.scrollTop = y;
+  var ben = $('#xemBen'), y = ben.scrollTop, dc = ben.querySelector('.ds-bo'), yd = dc ? dc.scrollTop : 0;
+  ben.innerHTML = benXN(); ben.scrollTop = y; if ((dc = ben.querySelector('.ds-bo'))) dc.scrollTop = yd;
   var m = ben.querySelector('.muc-bo.dang-xem'); if (m) m.scrollIntoView({ block: 'nearest' });
   var b = BO[S.xn.bo], i = b.ds.indexOf(timDoc(S.xn.id)), nut = document.querySelectorAll('[data-nen="xn"] .hop-dau .nut-vuong');
   if (nut.length === 2) { nut[0].disabled = i <= 0; nut[1].disabled = i >= b.ds.length - 1; }
@@ -1792,7 +1797,7 @@ document.addEventListener('click', function (e) {
     return;
   }
   if ((el = t.closest('[data-act="luuBoLoc"]'))) { luuBoLoc(); veLuu(); return; }
-  if ((el = t.closest('[data-act]'))) { var act = el.dataset.act; if ((act === 'xnTruoc' || act === 'xnSau') && S.xn && S.xn.caBo) { buocXN(act === 'xnTruoc' ? -1 : 1); return; } if (act === 'taiBo') { hanhDong.taiBo(); return; } hanhDong[act](); ve(); return; }
+  if ((el = t.closest('[data-act]'))) { var act = el.dataset.act; if ((act === 'xnTruoc' || act === 'xnSau') && S.xn && S.xn.caBo) { buocXN(act === 'xnTruoc' ? -1 : 1); return; } if (act === 'taiBo') { hanhDong.taiBo(); return; } if (act === 'chepLink') { chepLinkChiaSe(); return; } hanhDong[act](); ve(); return; }
   if ((el = t.closest('[data-goi-y]'))) { S.q = el.dataset.goiY; $('#oTim').value = S.q; $('#xoaQ').hidden = false; S.truong = 'tat'; $('#chonTruong').value = 'tat'; datTrang1(); ve(); return; }
   if ((el = t.closest('[data-loai]'))) { var l = el.dataset.loai; S.loai = S.loai.indexOf(l) >= 0 ? S.loai.filter(function (x) { return x !== l; }) : S.loai.concat(l); datTrang1(); ve(); return; }
   if ((el = t.closest('[data-kieu]'))) { S.kieu = el.dataset.kieu; datTrang1(); ve(); return; }
