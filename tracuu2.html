@@ -1437,6 +1437,7 @@ function vePopup() {
   $('#popup').innerHTML = h;
   dongBoLink();
   // tab "File scan trước / sau": cuộn danh sách tới chỗ văn bản / bộ đang xem
+  vuaLc();
   var dsLc = document.querySelector('.ds-lc.cuon'), nayLc = dsLc && dsLc.querySelector('.lc-bo-nay, .lc.nay');
   if (nayLc) dsLc.scrollTop = Math.max(0, nayLc.getBoundingClientRect().top - dsLc.getBoundingClientRect().top - 60);
   var ben = $('#xemBen');
@@ -1897,6 +1898,15 @@ function apDungLink(p) {
   var cty = /^(CRCK2|BHCK)$/.test(p.cty) ? p.cty : S.cty, pb = MA_PHONG[p.pb] ? p.pb : S.pb;
   if (cty !== S.cty || pb !== S.pb) { S.cty = cty; S.pb = pb; nap(); } else if (!DANG_TAI && DOCS.length) moLinkCho();
 }
+/** Danh sách "File scan trước / sau" / "liên quan": cao vừa phần còn lại của màn hình để hàng nút phân trang bên dưới luôn thấy. */
+function vuaLc() {
+  document.querySelectorAll('.phu-nen .ds-lc.cuon').forEach(function (c) {
+    var nen = c.closest('.phu-nen'), duoi = c.nextElementSibling, cao = duoi ? duoi.offsetHeight + 12 : 0;
+    var tren = c.getBoundingClientRect().top + (nen ? nen.scrollTop : 0);
+    c.style.maxHeight = Math.max(220, window.innerHeight - tren - cao - 22 - 34) + 'px';   // 22: lề dưới hộp, 34: lề dưới nền
+  });
+}
+window.addEventListener('resize', function () { vuaLc(); });
 function moLinkCho() {
   var p = CHO_MO; if (!p || DANG_TAI) return;
   CHO_MO = null;
