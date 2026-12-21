@@ -795,12 +795,13 @@ function moCheDoSo() { S.cn = 'so'; S.soHoa = false; if (S.chieu === 'tat') S.ch
 /* ---------- Văn thư số hóa ---------- */
 function dangSoHoa() { return S.tab === 'cn' && !dangNop() && S.soHoa; }
 /** Khung Tra cứu 2.0 nằm ngoài #man nên vẽ lại trang (đổi tab, sổ tải xong) không làm mất từ khoá và bộ lọc đang xem. Chỉ tải khi mở lần đầu. */
+var LINK_SH = '';
 function veSoHoa(hien) {
   var k = $('#khungSoHoa');
   if (!hien) { if (k) k.hidden = true; return; }
   var vuaMo = !k || k.hidden;
   if (!k) {
-    k = document.createElement('iframe'); k.id = 'khungSoHoa'; k.className = 'khung-so-hoa'; k.title = 'Văn thư số hóa: tìm kiếm tài liệu'; k.src = 'tracuu2.html?nhung=1';
+    k = document.createElement('iframe'); k.id = 'khungSoHoa'; k.className = 'khung-so-hoa'; k.title = 'Văn thư số hóa: tìm kiếm tài liệu'; k.src = 'tracuu2.html?nhung=1' + (LINK_SH ? '&' + LINK_SH : '');
     $('#man').parentNode.appendChild(k);
     // cuộn trong khung khi trang ngoài chưa tới hàng tab: kéo trang ngoài xuống cho khung đầy màn hình trước
     k.addEventListener('load', function () {
@@ -821,6 +822,12 @@ function doCaoSoHoa() {
 }
 window.addEventListener('resize', doCaoSoHoa);
 /* Tra cứu 2.0 trong khung mở popup (xem nhanh, chi tiết…): phóng khung ra toàn màn hình; đóng popup thì trả về chỗ cũ */
+/* khung báo link của chi tiết đang mở: ghi lên thanh địa chỉ (#/so-hoa?…) để sao chép gửi người khác */
+window.addEventListener('message', function (e) {
+  if (e.origin !== location.origin || !e.data || typeof e.data.tc2Link !== 'string') return;
+  var k = $('#khungSoHoa'); if (!k || e.source !== k.contentWindow || !S.soHoa) return;
+  LINK_SH = e.data.tc2Link; history.replaceState(null, '', '#/so-hoa' + (LINK_SH ? '?' + LINK_SH : ''));
+});
 window.addEventListener('message', function (e) {
   if (e.origin !== location.origin || !e.data || typeof e.data.tc2PhongTo !== 'boolean') return;
   var k = $('#khungSoHoa'); if (!k || e.source !== k.contentWindow) return;
@@ -1580,13 +1587,15 @@ window.addEventListener('resize', doChoTrang);
 function dinhTuyen() {
   if (!DS.length) return;
   if (S.ngan) { S.ngan = null; veNgan(); }
-  var phan = location.hash.replace(/^#\/?/, '').split('/');
+  // #/so-hoa?cty=…&bo=… : link chia sẻ tới một bộ / văn bản trong Tra cứu 2.0 (phần sau dấu ? chuyển cho khung)
+  var hq = location.hash.replace(/^#\/?/, '').split('?'), phan = hq[0].split('/');
+  LINK_SH = phan[0] === 'so-hoa' ? (hq[1] || '') : '';
   document.body.classList.remove('trang-so');
   // Link cũ tới Quy trình, Danh sách phiếu giờ là tab của trang
   if (phan[0] === 'quytrinh' || (phan[0] === 'phieu' && !phan[1])) { S.tab = 'qt'; history.replaceState(null, '', '#/'); phan = ['']; }
   if (phan[0] === 'lich') S.tab = 'lich';
   else if (phan[0] === 'so') { S.tab = 'cn'; S.cn = 'so'; S.soHoa = false; khoiPhucSo(phan); }
-  else if (phan[0] === 'so-hoa') { S.tab = 'cn'; S.cn = 'so'; S.soHoa = true; }
+  else if (phan[0] === 'so-hoa') { S.tab = 'cn'; S.cn = 'so'; S.soHoa = true; var kh = $('#khungSoHoa'); if (kh && LINK_SH) try { kh.contentWindow.postMessage({ tc2Mo: LINK_SH }, location.origin); } catch (e) {} }
   else if (phan[0] === 'nop') { S.tab = 'cn'; S.cn = 'nop'; }
   else if (phan[0] !== 'phieu' && (S.tab === 'cn' || S.tab === 'lich')) S.tab = 'tq';   // bấm Văn thư trên menu
   SAN_LUU = true;
