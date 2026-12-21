@@ -883,12 +883,12 @@ function htmlLanCan(docs, n) {
   var dong = function (t, la) {
     var d = t.ds[0], bo = d.hs ? BO[d.hs] : null;
     // file thuộc bộ hồ sơ: bấm mở chi tiết bộ; văn bản lẻ: mở chi tiết văn bản (giữ tab File scan)
-    var mo = bo ? 'data-bo-ct="' + esc(d.hs) + '" data-bo-tab="tt"' : 'data-ct="' + esc(d.id) + '" data-tab-mo="scan"';
+    var mo = bo ? 'data-bo-ct="' + esc(d.hs) + '" data-bo-tab="scan"' : 'data-ct="' + esc(d.id) + '" data-tab-mo="scan"';
     return '<div class="lc-hang"><button type="button" class="lc' + (la ? ' nay' : '') + '" ' + mo + (la ? ' aria-current="true"' : '') + '><span class="lc-tep">' + esc(d.file || '—') + '<small>' + esc(moTaScan(d.file)) + '</small></span>' +
       '<span class="lc-nd"><b>' + esc(d.loai + (d.so ? ' ' + d.so : '')) + '</b> ' + esc(d.trich) + (bo ? '<small>Bộ: ' + esc(bo.ten) + '</small>' : '') + '</span><span class="lc-so">' + t.ds.length + ' văn bản' + (la ? '<br><b>đang xem</b>' : '') + '</span></button>' +
       '<button type="button" class="nut-icon lc-mat" data-xn="' + esc(d.id) + '" title="Xem nhanh file này" aria-label="Xem nhanh ' + esc(d.file || '') + '">' + IC.mat + '</button></div>';
   };
-  var h = '<p class="lc-ghi">Theo thứ tự máy scan (thùng · máy · ngày scan · số thứ tự trong tên file), trong phạm vi ' + esc(S.cty + ' · ' + (S.pb === 'tat' ? 'tất cả phòng' : S.pb)) + ' đang tải. Bấm một file để xem chi tiết (file thuộc bộ hồ sơ thì mở chi tiết bộ).</p>';
+  var h = '<p class="lc-ghi">Theo thứ tự máy scan (thùng · máy · ngày scan · số thứ tự trong tên file), trong phạm vi ' + esc(S.cty + ' · ' + (S.pb === 'tat' ? 'tất cả phòng' : S.pb)) + ' đang tải. Bấm một file để xem chi tiết (file thuộc bộ hồ sơ thì mở chi tiết bộ, vẫn ở tab này).</p>';
   var truoc = T.tep.slice(a, Math.min(z, tu)), sau = T.tep.slice(Math.max(a, den + 1), z), ds = '';
   if (!truoc.length && coNay && a === 0) ds += '<div class="lc-ghi" style="text-align:center">Không có file nào trước.</div>';
   ds += truoc.map(function (t) { return dong(t); }).join('');
