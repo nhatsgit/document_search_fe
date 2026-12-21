@@ -1841,7 +1841,11 @@ document.addEventListener('click', function (e) {
   if ((el = t.closest('[data-tai-bo]'))) { taiCaBo(el.dataset.taiBo); return; }
   if ((el = t.closest('[data-xn-ca-bo]'))) { var dcb = timDoc(el.dataset.xnCaBo); S.xn = { bo: dcb.hs, id: dcb.id, caBo: true }; vePopup(); setTimeout(function () { toiPhan(dcb.id); }, 50); return; }
   if ((el = t.closest('[data-xn-bo]'))) { var bk = el.dataset.xnBo; S.xn = { bo: bk, id: BO[bk].ds[0].id, caBo: true }; ve(); return; }
-  if ((el = t.closest('[data-xn]'))) { var d = timDoc(el.dataset.xn); S.xn = { id: d.id, bo: d.hs || '' }; if (!S.ct) S.sel = d.id; ve(); return; }
+  if ((el = t.closest('[data-xn]'))) {
+    var d = timDoc(el.dataset.xn);
+    // nút mắt trong "File scan trước / sau": file đó cũng thành file đang xem (chi tiết đổi sang nó, danh sách xoay quanh nó)
+    if (el.classList.contains('lc-mat')) { S.ct = d.id; S.tab = 'scan'; S.lcLech = 0; S.sel = d.id; }
+    S.xn = { id: d.id, bo: d.hs || '' }; if (!S.ct) S.sel = d.id; ve(); return; }
   if ((el = t.closest('[data-ct]'))) { S.ct = S.sel = el.dataset.ct; if (!el.dataset.giuTab) S.tab = el.dataset.tabMo || 'tt'; S.lcLech = 0; S.lqTrang = 0; if (el.dataset.tuXn) S.xn = null; ve(); return; }
   if ((el = t.closest('[data-chon-con]'))) { var dc = timDoc(el.dataset.chonCon); S.sel = dc.id; if (dc.hs) S.mo[dc.hs] = true; ve(); return; }
   if ((el = t.closest('[data-bo-mo]')) || (el = t.closest('tr[data-bo]'))) { var hs = el.dataset.boMo || el.dataset.bo, moLai = !laMo(hs); S.mo[hs] = moLai;
