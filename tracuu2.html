@@ -441,6 +441,15 @@ html.nhung-popup body{position:fixed;overflow:hidden;margin:0}
 .pt-lc{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 10px;margin-top:10px;padding-top:10px;border-top:1px solid var(--vien);font-size:13px;color:var(--chu-3)}
 .pt-lc .nut[disabled]{opacity:.45;cursor:default}
 .lc-moc{padding:6px;text-align:center;font-size:12.5px;font-weight:600;color:var(--xanh)}
+.lc.nay{border-width:2px;padding:8px 11px;box-shadow:inset 4px 0 0 var(--xanh),0 2px 10px rgba(30,110,60,.18)}
+.lc.nay .lc-so b{color:var(--xanh)}
+.lc-bo-nay{border:2px solid var(--xanh);border-radius:12px;background:var(--xanh-nen);padding:10px;display:flex;flex-direction:column;gap:8px;box-shadow:0 4px 16px rgba(30,110,60,.16);margin:4px 0}
+.lc-bo-dau{display:flex;flex-direction:column;gap:3px;padding:2px 4px 4px}
+.lc-bo-dau .nhan-bo{align-self:flex-start}
+.lc-bo-dau b{font-size:15px;color:var(--chu)}
+.lc-bo-tt{font-size:12.5px;color:var(--chu-3)}
+.lc-bo-dau small{font-size:12px;color:var(--chu-4)}
+.lc-bo-nay .lc{box-shadow:none;border-width:1px;padding:9px 12px;background:var(--the)}
 @media (max-width:720px){.lc{flex-wrap:wrap}.lc-tep,.lc-ly{flex:1 1 100%;text-align:left}}
 </style>
 </head>
@@ -869,7 +878,19 @@ function htmlLanCan(docs, n) {
   var truoc = T.tep.slice(a, Math.min(z, tu)), sau = T.tep.slice(Math.max(a, den + 1), z), ds = '';
   if (!truoc.length && coNay && a === 0) ds += '<div class="lc-ghi" style="text-align:center">Không có file nào trước.</div>';
   ds += truoc.map(function (t) { return dong(t); }).join('');
-  if (coNay) ds += den - tu < 3 ? T.tep.slice(Math.max(a, tu), Math.min(z, den + 1)).map(function (t) { return dong(t, nay[t.id]); }).join('') : '<div class="lc-moc">— ' + (den - tu + 1) + ' file của bộ đang xem —</div>';
+  if (coNay) {
+    var bo = docs.length > 1 && docs[0].hs ? BO[docs[0].hs] : null;
+    if (!bo) ds += T.tep.slice(Math.max(a, tu), Math.min(z, den + 1)).map(function (t) { return dong(t, nay[t.id]); }).join('');
+    else {
+      // bộ đang xem: khung nổi bật có thông tin bộ + đúng các file của bộ (file của bộ khác xen giữa thì chỉ báo số lượng)
+      var cua = T.tep.slice(tu, den + 1).filter(function (t) { return nay[t.id]; }), khac = den - tu + 1 - cua.length;
+      var hien = cua.length > 8 ? cua.slice(0, 4).map(function (t) { return dong(t, 1); }).join('') + '<div class="lc-moc">… thêm ' + (cua.length - 7) + ' file của bộ …</div>' + cua.slice(-3).map(function (t) { return dong(t, 1); }).join('')
+        : cua.map(function (t) { return dong(t, 1); }).join('');
+      ds += '<div class="lc-bo-nay"><div class="lc-bo-dau"><span class="nhan-bo">' + IC.thu + 'Bộ đang xem</span><b>' + esc(bo.ten) + '</b>' +
+        '<span class="lc-bo-tt">' + [bo.ds.length + ' văn bản', cua.length + ' file', soVN(bo.soTrang) + ' trang', ngayBo(bo), bo.thung ? 'Thùng ' + bo.thung : ''].filter(Boolean).map(esc).join(' · ') + '</span>' +
+        (khac > 0 ? '<small>Các file của bộ nằm từ vị trí scan ' + soVN(tu + 1) + ' đến ' + soVN(den + 1) + '; xen giữa có ' + soVN(khac) + ' file thuộc hồ sơ khác (không hiện ở đây).</small>' : '') + '</div>' + hien + '</div>';
+    }
+  }
   ds += sau.map(function (t) { return dong(t); }).join('');
   if (!sau.length && coNay && z >= N) ds += '<div class="lc-ghi" style="text-align:center">Không có file nào sau.</div>';
   var nut = function (du, chu, tat, chinh) { return '<button type="button" class="nut' + (chinh ? ' chinh' : '') + '" ' + du + (tat ? ' disabled' : '') + '>' + chu + '</button>'; };
@@ -1403,6 +1424,9 @@ function vePopup() {
   // đổi văn bản trong xem nhanh: giữ chỗ cuộn của danh sách bên phải, chỉ kéo tới văn bản đang xem nếu nó đang khuất
   var benCu = $('#xemBen'), cuonBen = benCu ? benCu.scrollTop : 0;
   $('#popup').innerHTML = h;
+  // tab "File scan trước / sau": cuộn danh sách tới chỗ văn bản / bộ đang xem
+  var dsLc = document.querySelector('.ds-lc.cuon'), nayLc = dsLc && dsLc.querySelector('.lc-bo-nay, .lc.nay');
+  if (nayLc) dsLc.scrollTop = Math.max(0, nayLc.getBoundingClientRect().top - dsLc.getBoundingClientRect().top - 60);
   var ben = $('#xemBen');
   if (ben) { if (benCu) ben.scrollTop = cuonBen; var m = ben.querySelector('.muc-bo.dang-xem'); if (m) m.scrollIntoView({ block: 'nearest' }); }
   coKhungXN();
