@@ -795,13 +795,13 @@ function moCheDoSo() { S.cn = 'so'; S.soHoa = false; if (S.chieu === 'tat') S.ch
 /* ---------- Văn thư số hóa ---------- */
 function dangSoHoa() { return S.tab === 'cn' && !dangNop() && S.soHoa; }
 /** Khung Tra cứu 2.0 nằm ngoài #man nên vẽ lại trang (đổi tab, sổ tải xong) không làm mất từ khoá và bộ lọc đang xem. Chỉ tải khi mở lần đầu. */
-var LINK_SH = '';
+var LINK_SH = '', LINK_KHUNG = '';   // LINK_KHUNG: link khung đang mở sẵn — sổ tải xong gọi lại dinhTuyen() thì không gửi lại, kẻo hộp đang xem bị đưa về tab đầu
 function veSoHoa(hien) {
   var k = $('#khungSoHoa');
   if (!hien) { if (k) k.hidden = true; return; }
   var vuaMo = !k || k.hidden;
   if (!k) {
-    k = document.createElement('iframe'); k.id = 'khungSoHoa'; k.className = 'khung-so-hoa'; k.title = 'Văn thư số hóa: tìm kiếm tài liệu'; k.src = 'tracuu2.html?nhung=1' + (LINK_SH ? '&' + LINK_SH : '');
+    k = document.createElement('iframe'); k.id = 'khungSoHoa'; k.className = 'khung-so-hoa'; k.title = 'Văn thư số hóa: tìm kiếm tài liệu'; k.src = 'tracuu2.html?nhung=1' + (LINK_SH ? '&' + LINK_SH : ''); LINK_KHUNG = LINK_SH;
     $('#man').parentNode.appendChild(k);
     // cuộn trong khung khi trang ngoài chưa tới hàng tab: kéo trang ngoài xuống cho khung đầy màn hình trước
     k.addEventListener('load', function () {
@@ -826,7 +826,7 @@ window.addEventListener('resize', doCaoSoHoa);
 window.addEventListener('message', function (e) {
   if (e.origin !== location.origin || !e.data || typeof e.data.tc2Link !== 'string') return;
   var k = $('#khungSoHoa'); if (!k || e.source !== k.contentWindow || !S.soHoa) return;
-  LINK_SH = e.data.tc2Link; history.replaceState(null, '', '#/so-hoa' + (LINK_SH ? '?' + LINK_SH : ''));
+  LINK_SH = LINK_KHUNG = e.data.tc2Link; history.replaceState(null, '', '#/so-hoa' + (LINK_SH ? '?' + LINK_SH : ''));
 });
 window.addEventListener('message', function (e) {
   if (e.origin !== location.origin || !e.data || typeof e.data.tc2PhongTo !== 'boolean') return;
@@ -1595,7 +1595,7 @@ function dinhTuyen() {
   if (phan[0] === 'quytrinh' || (phan[0] === 'phieu' && !phan[1])) { S.tab = 'qt'; history.replaceState(null, '', '#/'); phan = ['']; }
   if (phan[0] === 'lich') S.tab = 'lich';
   else if (phan[0] === 'so') { S.tab = 'cn'; S.cn = 'so'; S.soHoa = false; khoiPhucSo(phan); }
-  else if (phan[0] === 'so-hoa') { S.tab = 'cn'; S.cn = 'so'; S.soHoa = true; var kh = $('#khungSoHoa'); if (kh && LINK_SH) try { kh.contentWindow.postMessage({ tc2Mo: LINK_SH }, location.origin); } catch (e) {} }
+  else if (phan[0] === 'so-hoa') { S.tab = 'cn'; S.cn = 'so'; S.soHoa = true; var kh = $('#khungSoHoa'); if (kh && LINK_SH && LINK_SH !== LINK_KHUNG) try { LINK_KHUNG = LINK_SH; kh.contentWindow.postMessage({ tc2Mo: LINK_SH }, location.origin); } catch (e) {} }
   else if (phan[0] === 'nop') { S.tab = 'cn'; S.cn = 'nop'; }
   else if (phan[0] !== 'phieu' && (S.tab === 'cn' || S.tab === 'lich')) S.tab = 'tq';   // bấm Văn thư trên menu
   SAN_LUU = true;

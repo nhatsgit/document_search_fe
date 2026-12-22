@@ -252,7 +252,8 @@ tr.bo .trich{font-weight:700;color:#0A3D2E}
 
 /* popup */
 .phu-nen{position:fixed;inset:0;z-index:20;background:rgba(20,28,25,.5);display:flex;align-items:flex-start;justify-content:center;padding:32px 16px;overflow-y:auto}
-.phu-nen.xn{z-index:30;background:rgba(14,20,18,.72);padding:20px 16px}
+.phu-nen.xn{z-index:30;padding:20px 16px}
+.phu-nen:has(~ .phu-nen){visibility:hidden} /* nhiều hộp chồng nhau: chỉ hộp trên cùng hiện, nền tối không bị nhân đôi */
 .hop-thoai{width:100%;background:var(--the);border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.25);display:flex;flex-direction:column}
 .hop-dau{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid var(--vien)}
 .nut-dong{width:40px;height:40px;border-radius:10px;border:0;background:var(--gray-bg);font-size:20px;cursor:pointer;flex:none}
@@ -887,7 +888,7 @@ function htmlLanCan(docs, n) {
     var d = t.ds[0], bo = d.hs ? BO[d.hs] : null;
     // file thuộc bộ hồ sơ: bấm mở chi tiết bộ; văn bản lẻ: mở chi tiết văn bản (giữ tab File scan)
     var mo = bo ? 'data-bo-ct="' + esc(d.hs) + '" data-bo-tab="scan"' : 'data-ct="' + esc(d.id) + '" data-tab-mo="scan"';
-    return '<div class="lc-hang"><button type="button" class="lc' + (la ? ' nay' : '') + '" ' + mo + (la ? ' aria-current="true"' : '') + '><span class="lc-tep">' + esc(d.file || '—') + '<small>' + esc(moTaScan(d.file)) + '</small></span>' +
+    return '<div class="lc-hang" data-tep="' + esc(t.id) + '"><button type="button" class="lc' + (la ? ' nay' : '') + '" ' + mo + (la ? ' aria-current="true"' : '') + '><span class="lc-tep">' + esc(d.file || '—') + '<small>' + esc(moTaScan(d.file)) + '</small></span>' +
       '<span class="lc-nd"><b>' + esc(d.loai + (d.so ? ' ' + d.so : '')) + '</b> ' + esc(d.trich) + (bo ? '<small>Bộ: ' + esc(bo.ten) + '</small>' : '') + '</span><span class="lc-so">' + t.ds.length + ' văn bản' + (la ? '<br><b>đang xem</b>' : '') + '</span></button>' +
       '<button type="button" class="nut-icon lc-mat" data-xn="' + esc(d.id) + '" title="Xem nhanh file này" aria-label="Xem nhanh ' + esc(d.file || '') + '">' + IC.mat + '</button></div>';
   };
@@ -1451,6 +1452,28 @@ function vePhai() {
 }
 
 /* ---------- popup: lọc nâng cao, chi tiết, xem nhanh ---------- */
+/* Danh sách "File scan trước / sau": bấm một file thì danh sách dựng lại quanh file đó — giữ file vừa bấm đúng chỗ đang thấy trên màn hình.
+   Có thể có 2 hộp chồng nhau (bộ + văn bản): luôn lấy danh sách của hộp trên cùng. */
+function dsLcTren() { var l = document.querySelectorAll('#popup .ds-lc.cuon'); return l[l.length - 1] || null; }
+function khoaLc() { return [S.ct ? 'v' + S.ct + S.tab : 'b' + S.boCt + S.boTab, S.lcLech, S.lqTrang].join('|'); }
+/** Trước khi vẽ lại: nhớ chỗ cuộn, vị trí trên màn hình của từng file đang thấy, file vừa bấm. */
+function choLc() {
+  var c = dsLcTren(); if (!c) return null;
+  var k = c.getBoundingClientRect(), tren = {}, bam = document.activeElement && c.contains(document.activeElement) ? document.activeElement.closest('.lc-hang') : null;
+  c.querySelectorAll('.lc-hang').forEach(function (x) { var r = x.getBoundingClientRect(); if (r.bottom > k.top && r.top < k.bottom) tren[x.dataset.tep] = r.top; });
+  return { khoa: choLc.khoa, cuon: c.scrollTop, tren: tren, bam: bam ? bam.dataset.tep : '' };
+}
+function datLc(cu) {
+  var c = dsLcTren(), khoa = khoaLc(); choLc.khoa = khoa;
+  if (!c) return;
+  if (cu && cu.khoa === khoa) { c.scrollTop = cu.cuon; return; }   // vẫn danh sách cũ (vd đóng xem nhanh): giữ nguyên chỗ cuộn
+  var nay = c.querySelector('.lc-bo-nay, .lc.nay'); if (!nay) return;
+  var cua = Array.from(c.querySelectorAll('.lc.nay')).map(function (x) { return x.parentNode; }), k = c.getBoundingClientRect();
+  var neo = cu && (cua.filter(function (x) { return x.dataset.tep === cu.bam && x.dataset.tep in cu.tren; })[0] || cua.filter(function (x) { return x.dataset.tep in cu.tren; })[0]);
+  if (!neo) { c.scrollTop = Math.max(0, nay.getBoundingClientRect().top - k.top - 60); return; }
+  var r = neo.getBoundingClientRect(), muon = Math.max(k.top + 8, Math.min(cu.tren[neo.dataset.tep], k.bottom - r.height - 8));
+  c.scrollTop += r.top - muon;
+}
 function vePopup() {
   var h = '';
   if (S.nhap) h += popupNC();
@@ -1463,12 +1486,12 @@ function vePopup() {
   vePopup.cu = h;
   // đổi văn bản trong xem nhanh: giữ chỗ cuộn của danh sách bên phải, chỉ kéo tới văn bản đang xem nếu nó đang khuất
   var benCu = $('#xemBen'), cuonBen = benCu ? benCu.scrollTop : 0, dsCu = benCu && benCu.querySelector('.ds-bo'), cuonDs = dsCu ? dsCu.scrollTop : 0;
+  var lcCu = choLc();
   $('#popup').innerHTML = h;
   dongBoLink();
   // tab "File scan trước / sau": cuộn danh sách tới chỗ văn bản / bộ đang xem
   vuaLc();
-  var dsLc = document.querySelector('.ds-lc.cuon'), nayLc = dsLc && dsLc.querySelector('.lc-bo-nay, .lc.nay');
-  if (nayLc) dsLc.scrollTop = Math.max(0, nayLc.getBoundingClientRect().top - dsLc.getBoundingClientRect().top - 60);
+  datLc(lcCu);
   var ben = $('#xemBen');
   if (ben) { if (benCu) { ben.scrollTop = cuonBen; var dsMoi = ben.querySelector('.ds-bo'); if (dsMoi) dsMoi.scrollTop = cuonDs; } var m = ben.querySelector('.muc-bo.dang-xem'); if (m) m.scrollIntoView({ block: 'nearest' }); }
   coKhungXN();
