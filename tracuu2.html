@@ -1384,7 +1384,16 @@ function chonGoiY(i) {
 }
 /** Văn bản chiếm một phần của file PDF: "trang 2–4 / 8 trang của file". Rỗng nếu văn bản là cả file. */
 function viTri(d) { return d.trangTu && d.tongTrangFile > d.soTrang ? 'trang ' + d.trangTu + (d.trangDen > d.trangTu ? '–' + d.trangDen : '') + ' / ' + d.tongTrangFile + ' trang của file' : ''; }
-function timDoc(id) { for (var i = 0; i < DOCS.length; i++) if (DOCS[i].id === id) return DOCS[i]; return null; }
+/** Tra văn bản theo id bằng mục lục (dựng 1 lần cho mỗi lượt dữ liệu). Bảng hỏi hàm này ở từng dòng: dò tuần tự gần 200 nghìn văn bản làm bấm một dòng khựng 1–2 giây. */
+var MUC_LUC = null, MUC_LUC_CUA = null, MUC_LUC_DAI = -1;
+function timDoc(id) {
+  if (id == null) return null;
+  if (MUC_LUC_CUA !== DOCS || MUC_LUC_DAI !== DOCS.length) {
+    MUC_LUC = new Map(); MUC_LUC_CUA = DOCS; MUC_LUC_DAI = DOCS.length;
+    for (var i = 0; i < DOCS.length; i++) if (!MUC_LUC.has(DOCS[i].id)) MUC_LUC.set(DOCS[i].id, DOCS[i]);
+  }
+  return MUC_LUC.get(id) || null;
+}
 /** Thẻ bên phải chưa dính lên đầu (còn nằm dưới thanh công cụ): giới hạn cao theo chỗ còn thấy để 2 nút ở đáy không bị khuất. */
 function doCaoPhai() {
   datLech();
