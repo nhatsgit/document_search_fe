@@ -393,7 +393,7 @@ tr.bo .trich{font-weight:700;color:#0A3D2E}
   .ct-dau>button:nth-of-type(1){margin-left:auto}
   .ct-dau h2{font-size:17px!important}
   .goi-y>span:first-child{white-space:nowrap}
-  .xem-cuon{flex-basis:100%;max-height:none;padding:8px}
+  .xem-cuon{flex-basis:100%;max-height:82vh;max-height:82dvh;padding:8px}   /* tự cuộn trong khung như màn rộng: nút ‹ › và việc tải dần khung PDF dựa vào đây */
   .xem-ben{max-width:none;flex-basis:100%;border-left:0;border-top:1px solid var(--vien);max-height:none}
 }
 
@@ -1422,8 +1422,13 @@ function henCaoPhai() { if (!_henCaoPhai) _henCaoPhai = requestAnimationFrame(fu
 window.addEventListener('scroll', henCaoPhai, { passive: true });
 window.addEventListener('resize', henCaoPhai);
 function vePhai() {
-  var el = $('#cotPhai');
-  if (!coPhai()) { el.innerHTML = ''; return; }
+  var el = $('#cotPhai'), cung = el._sel === S.sel, trong = el.querySelector('.tom.bo'), y1 = cung ? el.scrollTop : 0, y2 = cung && trong ? trong.scrollTop : 0;
+  if (!coPhai()) { el.innerHTML = ''; el._sel = null; return; }
+  vePhaiNoi(el); el._sel = S.sel;
+  // vẫn thẻ cũ: giữ chỗ đang cuộn; sang văn bản / bộ khác: về đầu thẻ
+  el.scrollTop = y1; if ((trong = el.querySelector('.tom.bo'))) trong.scrollTop = y2;
+}
+function vePhaiNoi(el) {
   var b = boDangXem();
   el.classList.remove('co-bo');
   requestAnimationFrame(doCaoPhai);
@@ -1463,6 +1468,30 @@ function choLc() {
   c.querySelectorAll('.lc-hang').forEach(function (x) { var r = x.getBoundingClientRect(); if (r.bottom > k.top && r.top < k.bottom) tren[x.dataset.tep] = r.top; });
   return { khoa: choLc.khoa, cuon: c.scrollTop, tren: tren, bam: bam ? bam.dataset.tep : '' };
 }
+/* Hộp chi tiết dài (bộ vài trăm văn bản): vẽ lại vì mở / đóng hộp khác hay bấm một văn bản trong bộ thì giữ chỗ đang cuộn, không về đầu. */
+function khoaNen(n) {
+  if (n === 'boCt') return S.boCt + '|' + S.boTab;
+  if (n === 'ct') { var d = timDoc(S.ct); return S.tab === 'bo' && d && d.hs ? 'bo|' + d.hs : S.ct + '|' + S.tab; }
+  return n;
+}
+function choNen() {
+  var m = {};
+  document.querySelectorAll('#popup > .phu-nen').forEach(function (e) {
+    if (e.dataset.nen === 'xn') return;
+    var o = m[e.dataset.nen] = { khoa: e._khoa, cuon: e.scrollTop, tren: {} };
+    if (e.scrollTop && e.dataset.nen === 'ct') e.querySelectorAll('.vb-dong .vb-bo').forEach(function (b) { o.tren[b.dataset.ct] = b.getBoundingClientRect().top; });
+  });
+  return m;
+}
+function datNen(cu) {
+  document.querySelectorAll('#popup > .phu-nen').forEach(function (e) {
+    var n = e.dataset.nen, o = cu[n]; e._khoa = khoaNen(n);
+    if (!o || o.khoa !== e._khoa || !o.cuon) return;
+    e.scrollTop = o.cuon;
+    var nay = e.querySelector('.vb-dong.nay .vb-bo');   // tab Bộ hồ sơ: văn bản vừa bấm đứng yên dù phần đầu hộp cao thấp khác nhau
+    if (nay && nay.dataset.ct in o.tren) e.scrollTop += nay.getBoundingClientRect().top - o.tren[nay.dataset.ct];
+  });
+}
 function datLc(cu) {
   var c = dsLcTren(), khoa = khoaLc(); choLc.khoa = khoa;
   if (!c) return;
@@ -1486,14 +1515,15 @@ function vePopup() {
   vePopup.cu = h;
   // đổi văn bản trong xem nhanh: giữ chỗ cuộn của danh sách bên phải, chỉ kéo tới văn bản đang xem nếu nó đang khuất
   var benCu = $('#xemBen'), cuonBen = benCu ? benCu.scrollTop : 0, dsCu = benCu && benCu.querySelector('.ds-bo'), cuonDs = dsCu ? dsCu.scrollTop : 0;
-  var lcCu = choLc();
+  var lcCu = choLc(), nenCu = choNen();
   $('#popup').innerHTML = h;
   dongBoLink();
   // tab "File scan trước / sau": cuộn danh sách tới chỗ văn bản / bộ đang xem
   vuaLc();
+  datNen(nenCu);
   datLc(lcCu);
   var ben = $('#xemBen');
-  if (ben) { if (benCu) { ben.scrollTop = cuonBen; var dsMoi = ben.querySelector('.ds-bo'); if (dsMoi) dsMoi.scrollTop = cuonDs; } var m = ben.querySelector('.muc-bo.dang-xem'); if (m) m.scrollIntoView({ block: 'nearest' }); }
+  if (ben) { if (benCu) { ben.scrollTop = cuonBen; var dsMoi = ben.querySelector('.ds-bo'); if (dsMoi) dsMoi.scrollTop = cuonDs; } var m = !manNho() && ben.querySelector('.muc-bo.dang-xem'); if (m) m.scrollIntoView({ block: 'nearest' }); }
   coKhungXN();
   document.body.style.overflow = h ? 'hidden' : '';
   // nhúng trong Văn thư số hóa: có popup thì xin trang ngoài phóng khung ra toàn màn hình (popup to, không bị bó trong khung)
@@ -1653,7 +1683,7 @@ function popupXN() {
     ? '<div class="xem-cuon" id="xemCuon">' + ds.map(function (y, j) {
         var cat = linkCat(y), trung = !cat && ds.findIndex(function (z) { return z.driveId === y.driveId && !linkCat(z); }) < j, vt = y.trangTu ? ' · tr. ' + y.trangTu + (y.trangDen > y.trangTu ? '–' + y.trangDen : '') : '';
         return '<section class="xn-phan" data-vb="' + esc(y.id) + '"><div class="xn-nhan"><span class="cham" style="background:' + MAU_VB[j % MAU_VB.length] + ';margin:0"></span><b>' + (j + 1) + '. ' + esc(y.loai) + '</b><span>' + esc(y.trich) + '</span><span class="so">' + y.soTrang + ' trang' + vt + '</span></div>' +
-          (trung ? '' : '<iframe class="xn-khung" data-trang="' + Math.max(1, cat ? y.soTrang : (y.tongTrangFile || y.soTrang)) + '" title="' + esc(y.file) + '" src="' + (cat || 'https://drive.google.com/file/d/' + encodeURIComponent(y.driveId) + '/preview') + '" loading="lazy"></iframe>') + '</section>';
+          (trung ? '' : '<div class="xn-khung" data-trang="' + Math.max(1, cat ? y.soTrang : (y.tongTrangFile || y.soTrang)) + '" title="' + esc(y.file) + '" data-src="' + (cat || 'https://drive.google.com/file/d/' + encodeURIComponent(y.driveId) + '/preview') + '"></div>') + '</section>';
       }).join('') + '</div>'
     : '<iframe title="Xem nhanh ' + esc(d.file) + '" src="' + (linkCat(d) || 'https://drive.google.com/file/d/' + encodeURIComponent(d.driveId) + '/preview') + '" allow="autoplay"></iframe>';
   return '<div class="phu-nen xn" data-nen="xn"><div class="hop-thoai" role="dialog" aria-modal="true" aria-label="Xem nhanh" style="max-width:1200px;overflow:hidden">' +
@@ -1666,7 +1696,20 @@ function popupXN() {
 /** Cả bộ: mỗi file một khung Drive xếp dọc, cao đủ số trang để cuộn liền một mạch như một file. */
 function coKhungXN() {
   var c = $('#xemCuon'); if (!c) return;
-  document.querySelectorAll('.xn-khung').forEach(function (f) { var w = f.clientWidth || 600; f.style.height = Math.round(+f.dataset.trang * (w * 1.33 + 14) + 64) + 'px'; });
+  // Bộ vài trăm văn bản: tạo mọi khung PDF một lúc làm trang đứng cả phút — để ô trống đúng chiều cao, cuộn gần tới mới tạo khung
+  var khung = c.querySelectorAll('.xn-khung'), w = (khung[0] && khung[0].clientWidth) || 600;
+  khung.forEach(function (f) { f.style.height = Math.round(+f.dataset.trang * (w * 1.33 + 14) + 64) + 'px'; });
+  var nap = function (o) {
+    var f = document.createElement('iframe'); f.className = 'xn-khung'; f.title = o.title; f.style.height = o.style.height; f.src = o.dataset.src;
+    o.replaceWith(f);
+  };
+  var io = new IntersectionObserver(function (ds) {
+    ds.forEach(function (x) {
+      clearTimeout(x.target._hen);
+      if (x.isIntersecting) x.target._hen = setTimeout(function () { io.unobserve(x.target); if (x.target.isConnected) nap(x.target); }, 150);   // lướt nhanh qua thì không tải
+    });
+  }, { root: c, rootMargin: '900px 0px' });
+  khung.forEach(function (f) { io.observe(f); });
   var hen2;
   c.addEventListener('scroll', function () {
     clearTimeout(hen2);
@@ -1681,11 +1724,11 @@ function coKhungXN() {
 function capNhatDauXN() {
   var ben = $('#xemBen'), y = ben.scrollTop, dc = ben.querySelector('.ds-bo'), yd = dc ? dc.scrollTop : 0;
   ben.innerHTML = benXN(); ben.scrollTop = y; if ((dc = ben.querySelector('.ds-bo'))) dc.scrollTop = yd;
-  var m = ben.querySelector('.muc-bo.dang-xem'); if (m) m.scrollIntoView({ block: 'nearest' });
+  var m = !manNho() && ben.querySelector('.muc-bo.dang-xem'); if (m) m.scrollIntoView({ block: 'nearest' });
   var b = BO[S.xn.bo], i = b.ds.indexOf(timDoc(S.xn.id)), nut = document.querySelectorAll('[data-nen="xn"] .hop-dau .nut-vuong');
   if (nut.length === 2) { nut[0].disabled = i <= 0; nut[1].disabled = i >= b.ds.length - 1; }
 }
-function toiPhan(id) { var p = document.querySelector('.xn-phan[data-vb="' + CSS.escape(id) + '"]'); if (p) { $('#xemCuon').scrollTop += p.getBoundingClientRect().top - $('#xemCuon').getBoundingClientRect().top; S.xn.id = id; capNhatDauXN(); } }
+function toiPhan(id) { var p = document.querySelector('.xn-phan[data-vb="' + CSS.escape(id) + '"]'); if (p) { $('#xemCuon').scrollTop += p.getBoundingClientRect().top - $('#xemCuon').getBoundingClientRect().top; if (manNho()) document.querySelector('.phu-nen.xn').scrollTop = 0; S.xn.id = id; capNhatDauXN(); } }
 
 /* ---------- sự kiện ---------- */
 function datTrang1() { S.trang = 1; S.moPhai = false; }   // đổi từ khoá / bộ lọc: về trang 1, đóng thẻ chi tiết

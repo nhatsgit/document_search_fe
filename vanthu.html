@@ -632,7 +632,7 @@ function taiLaiSo() {
   fetch(API_VT, { cache: 'reload', headers: { 'X-Lam-Moi': '1' } }).then(function (r) { return r.json(); }).then(function (j) {
     if (!j.ok) throw new Error(j.loi || 'API lỗi');
     DANG_TAI_SO = false;   // nhả trước khi vẽ lại, để nút Tải lại sổ hiện bấm được
-    apDuLieu(j.data); khoGhi(j.data); dinhTuyen();
+    apDuLieu(j.data); khoGhi(j.data); dinhTuyenGiu();
     var d = DS.length - truoc;
     thongBaoVt(d ? 'Đã cập nhật sổ: ' + (d > 0 ? '+' : '') + d + ' dòng' : j.data.luc > truocLuc ? 'Đã tải lại sổ, không có dòng mới' : 'Sổ đã là bản mới nhất');
   }).catch(function (e) {
@@ -649,7 +649,7 @@ function napDuLieu() {
   });
   fetch(API_VT).then(function (r) { return r.json(); }).then(function (j) {
     if (!j.ok) throw new Error(j.loi || 'API lỗi');
-    daCoMoi = true; apDuLieu(j.data); khoGhi(j.data); dinhTuyen(); danhDauHien();
+    daCoMoi = true; apDuLieu(j.data); khoGhi(j.data); if (daHienCu) dinhTuyenGiu(); else dinhTuyen(); danhDauHien();
   }).catch(function (e) {
     return hienCu.then(function () {   // chờ xong việc đọc dữ liệu cũ rồi mới quyết định báo lỗi hay giữ dữ liệu cũ
       if (daHienCu) { CAP_NHAT = CAP_NHAT.replace(' · đang cập nhật…', '') + ' · chưa cập nhật được, đang hiện dữ liệu lần trước'; if ($('#capNhat')) $('#capNhat').textContent = CAP_NHAT; return; }
@@ -1606,6 +1606,15 @@ function dinhTuyen() {
   window.scrollTo(0, 0);
 }
 window.addEventListener('hashchange', dinhTuyen);
+/** Sổ mới tải ngầm xong: vẽ lại bằng số liệu mới nhưng giữ nguyên chỗ đang xem (chỗ cuộn, ngăn phiếu kẹt, trang của sổ, ô đang gõ). */
+function dinhTuyenGiu() {
+  var y = window.scrollY, ngan = S.ngan, nd = $('.ngan-ds'), yn = nd ? nd.scrollTop : 0, tr = S.trangSo, o = document.activeElement, go = o && o.id && o.tagName === 'INPUT' && $('#man').contains(o) ? { id: o.id, v: o.value, a: o.selectionStart, b: o.selectionEnd } : null;
+  dinhTuyen();
+  if (tr > 1 && $('#dsSoVb')) { S.trangSo = tr; veDsSoVb(); }
+  if (ngan) { S.ngan = ngan; veNgan(); if ((nd = $('.ngan-ds'))) nd.scrollTop = yn; }
+  if (go && (o = document.getElementById(go.id))) { o.value = go.v; o.focus({ preventScroll: true }); try { o.setSelectionRange(go.a, go.b); } catch (e) {} }
+  window.scrollTo(0, y);
+}
 
 document.addEventListener('click', function (e) {
   var t = e.target.closest('a[href^="#/phieu/"],[data-qtthu],[data-qtmo],[data-dongngan],[data-dv],[data-chieu],[data-sohoa],[data-kpi],[data-tab],[data-cn],[data-qtso],[data-qtgiu],[data-locphieu],[data-mo],[data-trang],[data-so],[data-tabso],[data-loctt],[data-trangso],[data-cotrang],[data-tabct],[data-nhac],[data-chep],[data-chaylai],[data-fchieu],#xoaLocSo,#nutFile,#guiForm,#huyForm,#taoTiep');
