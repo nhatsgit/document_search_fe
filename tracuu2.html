@@ -226,6 +226,8 @@ tr.bo .trich{font-weight:700;color:#0A3D2E}
 /* cột phải */
 .tom{padding:16px;display:flex;flex-direction:column;gap:12px}
 .tom .dong-phai{flex:none;width:32px;height:32px;border:0;border-radius:8px;background:var(--gray-bg);font-size:17px;cursor:pointer}
+.tom .tai-phai{display:inline-flex;align-items:center;justify-content:center;color:var(--chu-2)}
+.tom .tai-phai:hover{background:var(--xanh-nen);color:var(--xanh)}
 .tom h2{font-size:17px;line-height:1.35;overflow-wrap:anywhere}
 .tt{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;background:var(--xanh-nhat);color:var(--xanh-dam)}
 .dl{margin:0;display:grid;grid-template-columns:84px minmax(0,1fr);gap:6px 10px;font-size:13px}
@@ -1407,7 +1409,7 @@ function vePhai() {
   requestAnimationFrame(doCaoPhai);
   if (b) {
     el.classList.add('co-bo');
-    el.innerHTML = '<div class="the tom bo"><div style="display:flex;gap:6px;align-items:flex-start"><span style="flex:1;min-width:0"><span class="nhan-bo" style="font-size:12px;padding:2px 9px">' + IC.thu + 'Bộ hồ sơ · ' + b.ds.length + ' văn bản</span></span><button type="button" class="dong-phai" data-act="dongPhai" aria-label="Đóng thẻ chi tiết" title="Đóng">×</button></div>' +
+    el.innerHTML = '<div class="the tom bo"><div style="display:flex;gap:6px;align-items:flex-start"><span style="flex:1;min-width:0"><span class="nhan-bo" style="font-size:12px;padding:2px 9px">' + IC.thu + 'Bộ hồ sơ · ' + b.ds.length + ' văn bản</span></span><button type="button" class="dong-phai tai-phai" data-tai-bo="' + esc(b.ma) + '" aria-label="Tải xuống cả bộ (' + soVN(b.nFile || b.ds.length) + ' file)" title="Tải xuống cả bộ · ' + soVN(b.nFile || b.ds.length) + ' file">' + IC_TAI + '</button><button type="button" class="dong-phai" data-act="dongPhai" aria-label="Đóng thẻ chi tiết" title="Đóng">×</button></div>' +
       '<div style="display:flex;gap:8px;align-items:flex-start"><h2 style="flex:1">' + esc(b.ten) + '</h2>' + nutChep('bo-ten', b.ten) + '</div>' +
       dl([['Thùng', b.thung], ['Số trang', soVN(b.soTrang) + ' trang'], ['Khoảng ngày', ngayBo(b)], ['Cơ quan', khac(b, 'cq').join('; ')], ['Đối tác', khac(b, 'doiTac').join('; ')]], 'bo-') +
       '<div class="vung-ds" style="display:flex;flex-direction:column;gap:6px"><span class="tieu-nho" style="margin:0">Các văn bản trong bộ</span>' +
@@ -1416,8 +1418,7 @@ function vePhai() {
         return '<button type="button" data-chon-con="' + esc(d.id) + '"><span class="cham" style="background:' + MAU_VB[i % MAU_VB.length] + '"></span><span style="flex:1;min-width:0"><b>' + esc(d.loai) + '</b> ' + (d.so ? '<span class="ma" style="font-size:12px">' + esc(d.so) + '</span>' : '') + '<br>' + esc(d.trich) + '</span><span class="so" style="font-size:12px;color:var(--chu-4);white-space:nowrap">' + d.soTrang + ' tr.</span></button>';
       }).join('') + '</div></div>' +
       '<div class="nut-bo" style="display:flex;flex-direction:column;gap:8px"><button type="button" class="nut-to" data-bo-ct="' + esc(b.ma) + '">Xem chi tiết bộ hồ sơ</button>' +
-      '<button type="button" class="nut-to vien" data-xn-bo="' + esc(b.ma) + '">' + IC.mat + 'Xem nhanh cả bộ · ' + soVN(b.soTrang) + ' trang</button>' +
-      '<button type="button" class="nut-to vien" data-tai-bo="' + esc(b.ma) + '">' + IC_TAI + 'Tải xuống cả bộ · ' + soVN(b.nFile || b.ds.length) + ' file</button></div></div>';
+      '<button type="button" class="nut-to vien" data-xn-bo="' + esc(b.ma) + '">' + IC.mat + 'Xem nhanh cả bộ · ' + soVN(b.soTrang) + ' trang</button></div></div>';
     return;
   }
   var d = timDoc(S.sel);
