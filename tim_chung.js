@@ -253,7 +253,8 @@
   var LC_DS = {};
   function timLc(id) { return LC_DS[id] || null; }
   function moTaScan(x) {
-    var c = x.scan; if (!c) return 'Tên file không theo mẫu máy scan';
+    var c = x.scan; if (!c && x.taiLen) { var t = new Date((x.taiLen.giay + 7 * 3600) * 1000).toISOString(); return 'Tải lên ' + t.slice(8, 10) + '/' + t.slice(5, 7) + '/' + t.slice(0, 4) + ' ' + t.slice(11, 16) + (x.taiLen.thuMuc ? ' · thư mục ' + x.taiLen.thuMuc : ''); }
+    if (!c) return 'Tên file không theo mẫu máy scan';
     var ng = c.ngay ? c.ngay.slice(6, 8) + '/' + c.ngay.slice(4, 6) + '/' + c.ngay.slice(0, 4) : '';
     return [c.thung ? 'Thùng ' + c.thung : '', c.may ? 'máy ' + c.may : '', ng ? 'scan ' + ng : '', 'số ' + c.stt].filter(Boolean).join(' · ');
   }
