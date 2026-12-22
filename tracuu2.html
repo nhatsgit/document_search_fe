@@ -762,7 +762,8 @@ function luuDoc(k) {
 }
 function luuGhi(k, d) { luuMo().then(function (db) { if (db) try { db.transaction('phong', 'readwrite').objectStore('phong').put(d, k); } catch (e) {} }); }
 /** Đổi công ty / phòng: bỏ bộ lọc và dòng đang mở của phòng cũ, giữ từ khoá. */
-function doiPhamVi() {
+function doiPhamVi() { CHO_MO = null;   // tự đổi phạm vi: bỏ link đang chờ mở
+ 
   S.nam = ''; S.loai = []; S.nc = NC_RONG(); S.cot = COT_RONG(); S.sel = null; S.ct = null; S.xn = null; S.boCt = null; S.nhap = null; S.mo = {};
   document.querySelectorAll('[data-cot]').forEach(function (o) { o.value = ''; });
   datTrang1(); document.body.classList.remove('co-phai'); nap();
@@ -1448,7 +1449,8 @@ function vePopup() {
   if (S.ct) h += popupCT();
   if (S.xn) h += popupXN();
   // không có gì đổi thì không vẽ lại (vẽ lại làm khung PDF tải lại từ đầu, gây khựng)
-  if (h === vePopup.cu && $('#popup').innerHTML) return;
+  // (trừ Bộ lọc nâng cao: chữ gõ trong ô nằm ở trang chứ không nằm trong h, bấm Đặt lại phải vẽ lại mới xoá được)
+  if (!S.nhap && h === vePopup.cu && $('#popup').innerHTML) return;
   vePopup.cu = h;
   // đổi văn bản trong xem nhanh: giữ chỗ cuộn của danh sách bên phải, chỉ kéo tới văn bản đang xem nếu nó đang khuất
   var benCu = $('#xemBen'), cuonBen = benCu ? benCu.scrollTop : 0, dsCu = benCu && benCu.querySelector('.ds-bo'), cuonDs = dsCu ? dsCu.scrollTop : 0;
