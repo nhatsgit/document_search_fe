@@ -841,9 +841,12 @@ function ngay8(s) {
 var NHO_SCAN = new Map();   // nhiều văn bản chung 1 file: đọc tên file một lần
 function docTenScan(ten) { var r = NHO_SCAN.get(ten); if (r === undefined) { r = docTenScan0(ten); NHO_SCAN.set(ten, r); } return r; }
 function docTenScan0(ten) {
-  var p = String(ten || '').replace(/\.pdf$/i, '').replace(/\.pdf$/i, '').replace(/`/g, '').split(/[_\-\s]+/).filter(Boolean);
+  var p = String(ten || '').replace(/\.pdf$/i, '').replace(/\.pdf$/i, '').replace(/`/g, '').replace(/^cut_\d+_\d+_/i, '').split(/[_\-\s]+/).filter(Boolean);
   if (p.length < 2 || !/^\d{1,6}$/.test(p[p.length - 1])) return null;
-  var stt = +p.pop(), i = 0, tien = [], thung = '', may = '', ngay = '', m;
+  var stt = +p.pop(), i = 0, tien = [], thung = '', may = '', ngay = '', m, j = p.length - 1;
+  // mã đứng trước thùng có lẫn số ("TC-HS24-25-TLHH -T01_002_03272026_0021", "TC_HSL1314_T06_…"): có T<thùng> rồi toàn số thì mọi thứ trước nó là mã
+  while (j > 0 && !/^t\d{1,3}$/i.test(p[j])) j--;
+  if (j > 0 && j < p.length - 1 && /^[a-z]/i.test(p[0]) && p.slice(j + 1).every(function (x) { return /^\d+$/.test(x); })) while (i < j) tien.push(p[i++].toUpperCase());
   while (i < p.length && /^[a-z]+$/i.test(p[i]) && !/^t\d+$/i.test(p[i])) tien.push(p[i++].toUpperCase());
   if (i < p.length && /^[a-z]+\d+$/i.test(p[i]) && !/^t\d{1,3}$/i.test(p[i])) { m = /^([a-z]+)(\d+)$/i.exec(p[i]); tien.push(m[1].toUpperCase()); p[i] = m[2]; }
   if (!tien.length) return null;
