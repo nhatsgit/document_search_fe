@@ -1416,7 +1416,8 @@ function vePhai() {
         return '<button type="button" data-chon-con="' + esc(d.id) + '"><span class="cham" style="background:' + MAU_VB[i % MAU_VB.length] + '"></span><span style="flex:1;min-width:0"><b>' + esc(d.loai) + '</b> ' + (d.so ? '<span class="ma" style="font-size:12px">' + esc(d.so) + '</span>' : '') + '<br>' + esc(d.trich) + '</span><span class="so" style="font-size:12px;color:var(--chu-4);white-space:nowrap">' + d.soTrang + ' tr.</span></button>';
       }).join('') + '</div></div>' +
       '<div class="nut-bo" style="display:flex;flex-direction:column;gap:8px"><button type="button" class="nut-to" data-bo-ct="' + esc(b.ma) + '">Xem chi tiết bộ hồ sơ</button>' +
-      '<button type="button" class="nut-to vien" data-xn-bo="' + esc(b.ma) + '">' + IC.mat + 'Xem nhanh cả bộ · ' + soVN(b.soTrang) + ' trang</button></div></div>';
+      '<button type="button" class="nut-to vien" data-xn-bo="' + esc(b.ma) + '">' + IC.mat + 'Xem nhanh cả bộ · ' + soVN(b.soTrang) + ' trang</button>' +
+      '<button type="button" class="nut-to vien" data-tai-bo="' + esc(b.ma) + '">' + IC_TAI + 'Tải xuống cả bộ · ' + soVN(b.nFile || b.ds.length) + ' file</button></div></div>';
     return;
   }
   var d = timDoc(S.sel);
@@ -1425,7 +1426,8 @@ function vePhai() {
     '<div style="display:flex;gap:8px;align-items:flex-start"><h2 style="flex:1">' + esc(d.trich) + '</h2>' + nutChep('xem-trich', d.trich) + '</div>' +
     dl([['Ngày', hienNgay(d)], ['Cơ quan', d.cq], ['Đối tác', d.doiTac], ['Giá trị', d.gia], ['Hồ sơ', d.hoSo], ['File', d.file]], 'xem-') +
     '<div style="display:flex;flex-direction:column;gap:8px"><button type="button" class="nut-to" data-ct="' + esc(d.id) + '">Xem đầy đủ chi tiết</button>' +
-    '<button type="button" class="nut-to vien" data-xn="' + esc(d.id) + '">' + IC.mat + 'Xem nhanh · ' + (d.soTrang || '?') + ' trang</button></div></div>';
+    '<button type="button" class="nut-to vien" data-xn="' + esc(d.id) + '">' + IC.mat + 'Xem nhanh · ' + (d.soTrang || '?') + ' trang</button>' +
+    (d.driveId ? '<a class="nut-to vien" href="' + linkTai(d.driveId) + '" target="_blank" rel="noopener">' + IC_TAI + 'Tải xuống</a>' : '') + '</div></div>';
 }
 
 /* ---------- popup: lọc nâng cao, chi tiết, xem nhanh ---------- */
