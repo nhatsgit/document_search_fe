@@ -1739,7 +1739,9 @@ var hen;
 $('#oTim').addEventListener('input', function (e) {
   S.q = e.target.value; $('#xoaQ').hidden = !S.q;
   if (!S.sapTay) { if (!phanTich(S.q).rong) { S.sap = 'lq'; S.chieu = -1; } else if (S.sap === 'lq') { S.sap = 'ngay'; S.chieu = -1; } }
-  if (!S.q) { S.sapTay = false; if (S.truongTuDong) { S.truong = 'tat'; S.truongTuDong = false; $('#chonTruong').value = 'tat'; } }
+  // trường do bấm gợi ý / bộ lọc đã lưu tự đặt chỉ đúng với từ đó: gõ từ khác (kể cả bôi đen gõ đè) thì về Tất cả trường, kẻo tìm gì cũng không ra
+  if (S.truongTuDong) { S.truong = 'tat'; S.truongTuDong = false; $('#chonTruong').value = 'tat'; }
+  if (!S.q) S.sapTay = false;
   henGoiY(); clearTimeout(hen); hen = setTimeout(function () { datTrang1(); ve(); }, DOCS.length > 60000 ? 260 : 150);
 });
 $('#oTim').addEventListener('keydown', function (e) {
@@ -1912,7 +1914,7 @@ document.addEventListener('click', function (e) {
     if (tg === '3nam') { S.nam = ''; S.nc.tuNgay = on ? '' : (y - 2) + '-01-01'; S.nc.denNgay = ''; } else { S.nam = on ? '' : tg.slice(3); if (!on) { S.nc.tuNgay = ''; S.nc.denNgay = ''; } }
     datTrang1(); ve(); return;
   }
-  if ((el = t.closest('[data-luu-ap]'))) { apTrangThai(docLuu()[+el.dataset.luuAp]); S.nhap = null; ve(); return; }
+  if ((el = t.closest('[data-luu-ap]'))) { apTrangThai(docLuu()[+el.dataset.luuAp]); S.truongTuDong = S.truong !== 'tat'; S.nhap = null; ve(); return; }
   if ((el = t.closest('[data-luu-xoa]'))) { var dsl = docLuu(); dsl.splice(+el.dataset.luuXoa, 1); ghiLuu(dsl); veLuu(); if (S.nhap) vePopup(); return; }
   if ((el = t.closest('[data-nc]')) && S.nhap) {
     var n = el.dataset.nc, g = el.dataset.gt;
