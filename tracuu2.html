@@ -1134,7 +1134,16 @@ function tinh() {
 /** Thẻ chi tiết bên phải chỉ hiện khi đã bấm một dòng văn bản hoặc bộ hồ sơ (màn rộng); màn nhỏ bấm dòng mở popup chi tiết. */
 function boDangXem() { return typeof S.sel === 'string' && S.sel.indexOf('bo:') === 0 ? BO[S.sel.slice(3)] : null; }
 function coPhai() { return !!S.moPhai && !manNho() && !!(boDangXem() || timDoc(S.sel)); }
-function ve() { if (DANG_TAI) return; tinh(); document.body.classList.toggle('co-phai', coPhai()); veTrai(); veThanh(); veBang(); vePhai(); vePopup(); }
+/* Lọc + đếm theo loại tốn ~300 ms với hơn 100 nghìn văn bản: chỉ tính lại khi điều kiện lọc / sắp xếp / dữ liệu đổi.
+   Bấm chọn dòng, mở popup, đổi trang… không đổi các thứ đó nên vẽ lại ngay. */
+var KHONG_LOC = { sel: 1, moPhai: 1, ct: 1, xn: 1, boCt: 1, tab: 1, boTab: 1, lcLech: 1, lqTrang: 1, chepK: 1, mo: 1, trang: 1, nhap: 1 };
+function khoaLoc() { var o = {}; for (var k in S) if (!KHONG_LOC[k]) o[k] = S[k]; return JSON.stringify(o); }
+function ve() {
+  if (DANG_TAI) return;
+  var k = khoaLoc();
+  if (k !== ve.khoa || ve.docs !== DOCS) { tinh(); ve.khoa = khoaLoc(); ve.docs = DOCS; veTrai(); }
+  document.body.classList.toggle('co-phai', coPhai()); veThanh(); veBang(); vePhai(); vePopup();
+}
 function veTrai() {
   var dem = {};
   KQ.khop.forEach(function (d) { if (quaLoc(d, S.nc, S.kieu, 'loai')) dem[d.loai1] = (dem[d.loai1] || 0) + 1; });
@@ -1438,6 +1447,9 @@ function vePopup() {
   if (S.boCt) h += popupBo();
   if (S.ct) h += popupCT();
   if (S.xn) h += popupXN();
+  // không có gì đổi thì không vẽ lại (vẽ lại làm khung PDF tải lại từ đầu, gây khựng)
+  if (h === vePopup.cu && $('#popup').innerHTML) return;
+  vePopup.cu = h;
   // đổi văn bản trong xem nhanh: giữ chỗ cuộn của danh sách bên phải, chỉ kéo tới văn bản đang xem nếu nó đang khuất
   var benCu = $('#xemBen'), cuonBen = benCu ? benCu.scrollTop : 0, dsCu = benCu && benCu.querySelector('.ds-bo'), cuonDs = dsCu ? dsCu.scrollTop : 0;
   $('#popup').innerHTML = h;
