@@ -750,7 +750,48 @@ function moSoGiu() {
   chonTab('cn');
 }
 var BUOC_SO = '<div class="qt-cap"><button class="qt-buoc so-buoc" data-qtso="1" aria-label="Sổ văn thư: bấm để mở"><span class="qt-tb"><i class="qt-cham" style="background:var(--brand)"></i><span>Sổ văn thư</span></span><span>Văn thư · chuyên viên</span><span>Cấp số, ghi sổ, soát số</span><span class="qt-kq">Bấm để mở sổ văn thư →</span></button></div>';
+/* Quy trình văn thư số hóa: hồ sơ giấy đã scan -> AI đọc -> tìm được. Số liệu lấy từ danh sách hồ sơ đã nộp (/api/nop). */
+var NOP_TK = null, NOP_LUC = 0;
+function napTinhTrangNop() {
+  if (Date.now() - NOP_LUC < 60000) return;
+  NOP_LUC = Date.now();
+  fetch(API_VT.replace('/api/vanthu', '/api/nop')).then(function (x) { return x.json(); }).then(function (j) {
+    if (!j.ok) throw new Error(j.loi);
+    NOP_TK = j.data.ds;
+  }).catch(function () { NOP_TK = NOP_TK || 'loi'; NOP_LUC = 0; }).then(function () {
+    var o = $('#qtSoHoa'); if (o && S.tab === 'qt') o.outerHTML = veQtSoHoa();
+  });
+}
+function veQtSoHoa() {
+  var thu = !!S.thuQt.sohoa, ds = Array.isArray(NOP_TK) ? NOP_TK.filter(function (x) { return S.qtSoHoa || S.dv === 'Tất cả' || x.congTy === S.dv; }) : null;
+  var dem = function (tt) { return ds.filter(function (x) { return tt.indexOf(x.trangThai) >= 0; }).length; };
+  var hom = new Date(Date.now() + 7 * GIO).toISOString().slice(0, 10), doi = '…', nop = doi, doc = doi, xem = doi, ket = 0;
+  if (NOP_TK === 'loi') nop = doc = xem = 'Chưa lấy được số liệu';
+  if (ds) {
+    var homNay = ds.filter(function (x) { return String(x.luc).slice(0, 10) === hom; }).length, cho = dem(['Chờ đọc', 'Chờ lượt']), dang = dem(['Đang đọc']), loi = dem(['Lỗi']), xong = dem(['Đã đọc']);
+    ket = cho + loi;
+    nop = homNay ? homNay + ' file nộp hôm nay' : 'Hôm nay chưa có file mới';
+    doc = [cho && cho + ' chờ đọc', dang && dang + ' đang đọc', loi && loi + ' lỗi'].filter(Boolean).join(' · ') || 'Không có file chờ';
+    xem = xong ? xong + ' file đã đọc gần đây' : 'Chưa có file nào';
+  }
+  var buoc = [
+    ['vt', 'Nộp hồ sơ', 'Văn thư · chuyên viên', 'Tải file PDF đã scan, hoặc dán link Drive', nop, 'nop'],
+    ['ht', 'AI đọc', 'Hệ thống · AI', 'Tách từng văn bản, lấy số hiệu, ngày, trích yếu', doc, 'nop'],
+    ['vt', 'Xem lại kết quả', 'Văn thư · chuyên viên', 'Đối chiếu bản scan ở chỗ AI ghi "Cần soát"', xem, 'nop'],
+    ['ht', 'Đưa vào kho', 'Hệ thống', 'Gom văn bản thành bộ hồ sơ, đưa vào tìm kiếm', 'Tự động sau khi AI đọc xong', ''],
+    ['vt', 'Văn thư số hóa', 'Văn thư · chuyên viên', 'Tìm, xem, tải, gửi link hồ sơ', 'Bấm để tìm kiếm', 'sohoa']];
+  return '<section class="the qt" id="qtSoHoa"><button class="qt-dau" data-qtthu="sohoa" aria-expanded="' + !thu + '"><span class="qt-ten"><b>Quy trình văn thư số hóa</b><span>nộp file scan → AI đọc → xem lại kết quả → đưa vào kho → tìm kiếm</span></span>' +
+      (ket ? '<span class="qt-bao so" aria-label="' + ket + ' file chưa đọc xong">' + ket + '</span>' : '') + '<span class="qt-mui" aria-hidden="true"></span></button>' +
+    (thu ? '' : '<div class="qt-than"><div class="qt-chu">' + ['ht', 'vt'].map(function (v) { return '<span><i class="qt-cham" style="background:' + VAI_TRO[v][1] + '"></i>' + VAI_TRO[v][0] + '</span>'; }).join('') + '</div><div class="qt-thoi">' +
+      buoc.map(function (b, i) {
+        var than = '<span class="qt-tb"><i class="qt-cham" style="background:' + VAI_TRO[b[0]][1] + '"></i><span>' + b[1] + '</span></span><span>' + b[2] + '</span><span>' + esc(b[3]) + '</span><span class="qt-kq">' + esc(b[4]) + (b[5] ? ' →' : '') + '</span>';
+        return '<div class="qt-cap">' + (b[5] ? '<button class="qt-buoc so-buoc" data-qtsh="' + b[5] + '">' + than + '</button>' : '<div class="qt-buoc">' + than + '</div>') +
+          (i < buoc.length - 1 ? '<span class="qt-mt" aria-hidden="true">→</span>' : '') + '</div>';
+      }).join('') + '</div></div>') + '</section>';
+}
 function veQuyTrinh() {
+  if (S.qtSoHoa || S.chieu === 'tat') napTinhTrangNop();
+  if (S.qtSoHoa) return veQtSoHoa();
   return (S.chieu === 'tat' ? ['den', 'di'] : [S.chieu]).map(function (c) {
     var q = QT[c], thu = !!S.thuQt[c], dsKet = BUOC[c].map(function (b, i) { return phieuKet(c, i); });
     var tong = dsKet.reduce(function (n, x) { return n + x.length; }, 0);
@@ -768,7 +809,7 @@ function veQuyTrinh() {
             ? '<button class="qt-buoc ket' + (laDuyet ? ' duyet' : '') + '" data-qtmo="' + c + ':' + i + '" aria-label="' + esc(b[0]) + ': ' + n + ' phiếu đang kẹt, bấm để xem">' + than + '<span class="qt-bao so">' + n + '</span></button>'
             : '<div class="qt-buoc' + (laDuyet ? ' duyet' : '') + '">' + than + '</div>') + '<span class="qt-mt" aria-hidden="true">→</span></div>';
         }).join('') + BUOC_SO + '</div></div>') + '</section>';
-  }).join('');
+  }).join('') + (S.chieu === 'tat' ? veQtSoHoa() : '');
 }
 function veNgan() {
   var g = $('#nganKet');
@@ -789,14 +830,14 @@ function veNgan() {
 
 function hangLocChung() {
   if (dangNop()) return '';
-  var cn = S.tab === 'cn', sh = dangSoHoa(), an = sh || dangTimChung();   // an: hai chế độ tìm kiếm tự có ô lọc công ty
-  var chonMb = '<div class="chon-mb"><select class="o" id="mbChieu" aria-label="Loại văn thư">' + [['tat', cn ? 'Tất cả (sổ và số hóa)' : 'Tất cả văn thư'], ['den', 'Văn thư đến'], ['di', 'Văn thư đi']].filter(function (c) { return an || coChieu(c[0]); }).concat(cn ? [['sohoa', 'Văn thư số hóa']] : []).map(function (c) {
+  var cn = S.tab === 'cn', qt = S.tab === 'qt', sh = dangSoHoa() || (qt && S.qtSoHoa), an = sh || dangTimChung();   // an: hai chế độ tìm kiếm tự có ô lọc công ty
+  var chonMb = '<div class="chon-mb"><select class="o" id="mbChieu" aria-label="Loại văn thư">' + [['tat', cn ? 'Tất cả (sổ và số hóa)' : 'Tất cả văn thư'], ['den', 'Văn thư đến'], ['di', 'Văn thư đi']].filter(function (c) { return an || coChieu(c[0]); }).concat(cn || qt ? [['sohoa', 'Văn thư số hóa']] : []).map(function (c) {
       return '<option value="' + c[0] + '"' + ((sh ? 'sohoa' : S.chieu) === c[0] ? ' selected' : '') + '>' + c[1] + '</option>'; }).join('') + '</select>' +
     (an ? '' : '<select class="o" id="mbDv" aria-label="Đơn vị">' + DV.concat(['Tất cả']).map(function (d) {
       return '<option value="' + esc(d) + '"' + (S.dv === d ? ' selected' : '') + '>' + (d === 'Tất cả' ? 'Mọi đơn vị' : esc(d)) + '</option>'; }).join('') + '</select>') + '</div>';
   return chonMb + '<div class="hang' + (cn ? '' : ' loc-pc') + (an ? ' loc-pc' : '') + '" style="gap:8px 16px"><div class="seg loc-pc" role="group" aria-label="Loại văn thư">' + [['tat', 'Tất cả'], ['den', 'Văn thư đến'], ['di', 'Văn thư đi']].filter(function (c) { return an || coChieu(c[0]); }).map(function (c) {
         return '<button class="' + (!sh && S.chieu === c[0] ? 'chon' : '') + '" data-chieu="' + c[0] + '">' + c[1] + '</button>'; }).join('') +
-      (cn ? '<button class="' + (sh ? 'chon' : '') + '" data-sohoa="1">Văn thư số hóa</button>' : '') + '</div>' +
+      (cn || qt ? '<button class="' + (sh ? 'chon' : '') + '" data-sohoa="1">Văn thư số hóa</button>' : '') + '</div>' +
       (an ? '' : (cn ? '<div class="loc-so" id="locSo"></div>' : '') +
       '<div class="seg loc-pc" role="group" aria-label="Đơn vị" style="margin-left:auto">' + DV.concat(['Tất cả']).map(function (d) {
         return '<button class="' + (S.dv === d ? 'chon' : '') + '" data-dv="' + esc(d) + '">' + esc(d) + '</button>'; }).join('') + '</div>') + '</div>';
@@ -1630,7 +1671,7 @@ function dinhTuyenGiu() {
 }
 
 document.addEventListener('click', function (e) {
-  var t = e.target.closest('a[href^="#/phieu/"],[data-qtthu],[data-qtmo],[data-dongngan],[data-dv],[data-chieu],[data-sohoa],[data-kpi],[data-tab],[data-cn],[data-qtso],[data-qtgiu],[data-locphieu],[data-mo],[data-trang],[data-so],[data-tabso],[data-loctt],[data-trangso],[data-cotrang],[data-tabct],[data-nhac],[data-chep],[data-chaylai],[data-fchieu],#xoaLocSo,#nutFile,#guiForm,#huyForm,#taoTiep');
+  var t = e.target.closest('a[href^="#/phieu/"],[data-qtthu],[data-qtmo],[data-dongngan],[data-dv],[data-chieu],[data-sohoa],[data-kpi],[data-tab],[data-cn],[data-qtso],[data-qtsh],[data-qtgiu],[data-locphieu],[data-mo],[data-trang],[data-so],[data-tabso],[data-loctt],[data-trangso],[data-cotrang],[data-tabct],[data-nhac],[data-chep],[data-chaylai],[data-fchieu],#xoaLocSo,#nutFile,#guiForm,#huyForm,#taoTiep');
   if (e.target.id === 'thuLai') { napDuLieu(); return; }
   if (e.target.closest && e.target.closest('#taiLaiSo')) { taiLaiSo(); return; }
   if (e.target.closest && e.target.closest('#tqDongBo')) { taiLaiSo(); return; }
@@ -1642,9 +1683,11 @@ document.addEventListener('click', function (e) {
   else if (d.qtmo) { var qb = d.qtmo.split(':'); S.ngan = [qb[0], Number(qb[1])]; S.nganTu = d.qtmo; veNgan(); }
   else if (d.dongngan) { S.ngan = null; veNgan(); var vl = $('[data-qtmo="' + S.nganTu + '"]'); if (vl) vl.focus(); }
   else if (d.dv) { S.dv = d.dv; S.trang = 1; veManLoc(); }
-  else if (d.chieu) { S.soHoa = false; if (S.tab === 'cn') { khoiPhucSo(['so']); history.replaceState(null, '', '#/so'); } S.chieu = d.chieu; chonDvCoChieu(); S.trang = 1; veManLoc(); }
+  else if (d.qtsh) { S.cn = d.qtsh === 'nop' ? 'nop' : 'so'; S.soHoa = d.qtsh === 'sohoa'; chonTab('cn'); }
+  else if (d.sohoa && S.tab === 'qt') { S.qtSoHoa = true; veManLoc(); }
+  else if (d.chieu) { S.soHoa = S.qtSoHoa = false; if (S.tab === 'cn') { khoiPhucSo(['so']); history.replaceState(null, '', '#/so'); } S.chieu = d.chieu; chonDvCoChieu(); S.trang = 1; veManLoc(); }
   else if (d.sohoa) { S.soHoa = true; history.replaceState(null, '', '#/so-hoa'); veManLoc(); }
-  else if (d.kpi) { var tabKpi = d.kpi.split(':')[0]; if (tabKpi === 'cn') moCheDoSo(); chonTab(tabKpi); }
+  else if (d.kpi) { var tabKpi = d.kpi.split(':')[0]; S.qtSoHoa = false; if (tabKpi === 'cn') moCheDoSo(); chonTab(tabKpi); }
   else if (d.cn) { S.cn = d.cn; chonTab('cn'); }
   else if (d.qtso) { moCheDoSo(); chonTab('cn'); }
   else if (d.qtgiu) { moSoGiu(); }
@@ -1682,7 +1725,9 @@ document.addEventListener('input', function (e) {
 document.addEventListener('change', function (e) {
   var t = e.target;
   if (t.id === 'chonNam') { S.nam = Number(t.value); S.trangSo = 1; datLaiLocSo(); veSo(); }
+  else if (t.id === 'mbChieu' && t.value === 'sohoa' && S.tab === 'qt') { S.qtSoHoa = true; veManLoc(); }
   else if (t.id === 'mbChieu') {
+    S.qtSoHoa = false;
     S.soHoa = t.value === 'sohoa'; S.trang = 1;
     if (S.soHoa) history.replaceState(null, '', '#/so-hoa'); else { if (S.tab === 'cn') { khoiPhucSo(['so']); history.replaceState(null, '', '#/so'); } S.chieu = t.value; chonDvCoChieu(); }
     veManLoc();
