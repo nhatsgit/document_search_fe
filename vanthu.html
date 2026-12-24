@@ -17,6 +17,16 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Khmer:wght@400;600&display=swap" rel="stylesheet">
 <script>(function () { var t = 'light'; try { t = localStorage.getItem('tclt_theme') || 'light'; } catch (e) {} document.documentElement.setAttribute('data-theme', t); })();</script>
+<script>
+/* ?nhung=1: trang nằm trong khung của hệ thống khác (hopnhat) nên bỏ thanh trên và menu trái; sáng, tối theo trang ngoài
+   (trang ngoài đổi data-theme của khung, hoặc ghi tclt_theme: cùng nguồn nên khung số hóa bên trong cũng đổi theo) */
+if (/[?&]nhung=1/.test(location.search)) (function () {
+  var g = document.documentElement; g.classList.add('nhung');
+  window.addEventListener('storage', function (e) { if (e.key === 'tclt_theme') g.setAttribute('data-theme', e.newValue || 'light'); });
+  new MutationObserver(function () { var t = g.getAttribute('data-theme'); try { if (localStorage.getItem('tclt_theme') !== t) localStorage.setItem('tclt_theme', t); } catch (e) {} })
+    .observe(g, { attributes: true, attributeFilter: ['data-theme'] });
+})();
+</script>
 <link rel="preconnect" href="https://document-search-api-319700450833.us-central1.run.app" crossorigin>
 <link rel="preload" href="https://document-search-api-319700450833.us-central1.run.app/api/vanthu" as="fetch" crossorigin>
 <link rel="stylesheet" href="crck.css?v=10">
@@ -450,6 +460,9 @@ dl.tt{font-size:14px;gap:7px 12px;grid-template-columns:132px minmax(0,1fr)}
 /* Văn thư số hóa: Tra cứu 2.0 nhúng nguyên trang, cuộn bên trong khung */
 .khung-so-hoa{display:block;width:100%;height:var(--sh-cao,80dvh);min-height:480px;margin-top:10px;border:0;background:transparent}
 .khung-so-hoa[hidden]{display:none}
+.nhung .ck-top,.nhung .ck-ben,.nhung .ck-man,.nhung .ck-offline{display:none!important}
+.nhung .ck-khung{display:block}
+.nhung .ck-noi{padding:4px 2px 24px}
 .khung-so-hoa.phong-to{position:fixed;inset:0;width:100vw;height:100dvh;min-height:0;margin:0;z-index:1000;background:transparent}   /* display:block ở trên đè thuộc tính hidden */
 .chon-mb{display:none}
 @media (max-width:720px){

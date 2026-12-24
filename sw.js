@@ -1,14 +1,15 @@
 /* Chạy offline cho khung trang: trang, CSS, JS, ảnh cùng nguồn.
    Mở lần nào cũng dùng bản đã lưu trước rồi cập nhật ngầm cho lần sau.
    Dữ liệu (API) không lưu ở đây: trang Văn thư tự giữ bản sổ gần nhất trong IndexedDB. */
-var PHIEN_BAN = 'crck-v47';
+var PHIEN_BAN = 'crck-v48';
 var KHUNG = ['./', 'index.html', 'vanthu.html', 'tracuu2.html', 'lich.html', 'crck.css', 'crck.js', 'lich.css', 'lich.js', 'tim_chung.css?v=6', 'tim_chung.js?v=8', 'nop.css?v=3', 'nop.js?v=3', 'img/logo-vrg.png', 'img/base-service.png', 'img/base-office.png', 'img/icon-192.png'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(PHIEN_BAN).then(function (c) { return Promise.all(KHUNG.map(function (u) { return c.add(u).catch(function () {}); })); }).then(function () { return self.skipWaiting(); }));
 });
+// Chỉ xoá bản cũ của chính trang này: các trang khác trên nhatsgit.github.io (hopnhat…) dùng chung kho lưu của trình duyệt
 self.addEventListener('activate', function (e) {
-  e.waitUntil(caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k !== PHIEN_BAN; }).map(function (k) { return caches.delete(k); })); }).then(function () { return self.clients.claim(); }));
+  e.waitUntil(caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return /^crck-v/.test(k) && k !== PHIEN_BAN; }).map(function (k) { return caches.delete(k); })); }).then(function () { return self.clients.claim(); }));
 });
 self.addEventListener('fetch', function (e) {
   var r = e.request, u = new URL(r.url);
