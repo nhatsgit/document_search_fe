@@ -31,7 +31,7 @@ if (/[?&]nhung=1/.test(location.search)) (function () {
 <link rel="preload" href="https://document-search-api-319700450833.us-central1.run.app/api/vanthu" as="fetch" crossorigin>
 <link rel="stylesheet" href="crck.css?v=10">
 <link rel="stylesheet" href="tim_chung.css?v=6">
-<link rel="stylesheet" href="nop.css?v=3">
+<link rel="stylesheet" href="nop.css?v=4">
 <link rel="stylesheet" href="lich.css?v=16">
 <style>
 /* Tên biến riêng của trang, trỏ sang bộ màu CRCK trong crck.css */
@@ -520,7 +520,7 @@ dl.tt{font-size:14px;gap:7px 12px;grid-template-columns:132px minmax(0,1fr)}
 <script src="crck.js?v=11"></script>
 <script src="lich.js?v=14"></script>
 <script src="tim_chung.js?v=8"></script>
-<script src="nop.js?v=3"></script>
+<script src="nop.js?v=4"></script>
 <script>
 'use strict';
 /* =====================================================================
@@ -769,20 +769,21 @@ function veQtSoHoa() {
   if (NOP_TK === 'loi') nop = doc = xem = 'Chưa lấy được số liệu';
   if (ds) {
     var homNay = ds.filter(function (x) { return String(x.luc).slice(0, 10) === hom; }).length, cho = dem(['Chờ đọc', 'Chờ lượt']), dang = dem(['Đang đọc']), loi = dem(['Lỗi']), xong = dem(['Đã đọc']);
-    ket = cho + loi;
+    var choSoat = ds.filter(function (x) { return x.trangThai === 'Đã đọc' && !x.nguoiSoat; }).length;
+    ket = cho + loi + choSoat;
     nop = homNay ? homNay + ' file nộp hôm nay' : 'Hôm nay chưa có file mới';
     doc = [cho && cho + ' chờ đọc', dang && dang + ' đang đọc', loi && loi + ' lỗi'].filter(Boolean).join(' · ') || 'Không có file chờ';
-    xem = xong ? xong + ' file đã đọc gần đây' : 'Chưa có file nào';
+    xem = choSoat ? choSoat + ' file chờ soát' : xong ? 'Đã soát hết ' + xong + ' file' : 'Chưa có file nào';
   }
   var buoc = [
     ['vt', 'Nộp hồ sơ', 'Văn thư · chuyên viên', 'Tải file PDF đã scan, hoặc dán link Drive', nop, 'nop'],
     ['ht', 'AI đọc', 'Hệ thống · AI', 'Tách từng văn bản, lấy số hiệu, ngày, trích yếu', doc, 'nop'],
-    ['vt', 'Xem lại kết quả', 'Văn thư · chuyên viên', 'Đối chiếu bản scan ở chỗ AI ghi "Cần soát"', xem, 'nop'],
+    ['vt', '◇ Soát kết quả', 'Văn thư · chuyên viên', 'Đối chiếu với bản scan rồi bấm "Đã soát"', xem, 'nop'],
     ['ht', 'Đưa vào kho', 'Hệ thống', 'Gom văn bản thành bộ hồ sơ, đưa vào tìm kiếm', 'Tự động sau khi AI đọc xong', ''],
     ['vt', 'Văn thư số hóa', 'Văn thư · chuyên viên', 'Tìm, xem, tải, gửi link hồ sơ', 'Bấm để tìm kiếm', 'sohoa']];
-  return '<section class="the qt" id="qtSoHoa"><button class="qt-dau" data-qtthu="sohoa" aria-expanded="' + !thu + '"><span class="qt-ten"><b>Quy trình văn thư số hóa</b><span>nộp file scan → AI đọc → xem lại kết quả → đưa vào kho → tìm kiếm</span></span>' +
-      (ket ? '<span class="qt-bao so" aria-label="' + ket + ' file chưa đọc xong">' + ket + '</span>' : '') + '<span class="qt-mui" aria-hidden="true"></span></button>' +
-    (thu ? '' : '<div class="qt-than"><div class="qt-chu">' + ['ht', 'vt'].map(function (v) { return '<span><i class="qt-cham" style="background:' + VAI_TRO[v][1] + '"></i>' + VAI_TRO[v][0] + '</span>'; }).join('') + '</div><div class="qt-thoi">' +
+  return '<section class="the qt" id="qtSoHoa"><button class="qt-dau" data-qtthu="sohoa" aria-expanded="' + !thu + '"><span class="qt-ten"><b>Quy trình văn thư số hóa</b><span>nộp file scan → AI đọc → soát kết quả → đưa vào kho → tìm kiếm</span></span>' +
+      (ket ? '<span class="qt-bao so" aria-label="' + ket + ' file chưa đọc xong hoặc chờ soát">' + ket + '</span>' : '') + '<span class="qt-mui" aria-hidden="true"></span></button>' +
+    (thu ? '' : '<div class="qt-than"><div class="qt-chu">' + ['ht', 'vt'].map(function (v) { return '<span><i class="qt-cham" style="background:' + VAI_TRO[v][1] + '"></i>' + VAI_TRO[v][0] + '</span>'; }).join('') + '<span>◇ Bước duyệt</span></div><div class="qt-thoi">' +
       buoc.map(function (b, i) {
         var than = '<span class="qt-tb"><i class="qt-cham" style="background:' + VAI_TRO[b[0]][1] + '"></i><span>' + b[1] + '</span></span><span>' + b[2] + '</span><span>' + esc(b[3]) + '</span><span class="qt-kq">' + esc(b[4]) + (b[5] ? ' →' : '') + '</span>';
         return '<div class="qt-cap">' + (b[5] ? '<button class="qt-buoc so-buoc" data-qtsh="' + b[5] + '">' + than + '</button>' : '<div class="qt-buoc">' + than + '</div>') +
@@ -967,6 +968,7 @@ function hangChucNang() {
 }
 /** Đổi tab; Chức năng (Sổ văn thư) và Lịch giữ địa chỉ riêng để tải lại trang vẫn ở đúng tab. */
 function chonTab(tab) {
+  if (tab === 'qt') NOP_LUC = 0;   // vừa nộp / soát xong quay lại quy trình: lấy số liệu mới
   S.tab = tab;
   if (tab === 'cn' && !DA_KHOI_PHUC) khoiPhucSo(['so']);
   history.replaceState(null, '', tab === 'cn' ? (S.cn === 'nop' ? '#/nop' : S.soHoa ? '#/so-hoa' : '#/so') : tab === 'lich' ? '#/lich' : '#/');
