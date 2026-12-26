@@ -1201,7 +1201,7 @@ function veThanh() {
   if ((P.bat || []).length) hieu.push('bắt buộc có đúng từ: ' + P.bat.join(', '));
   if (S.cx && !P.rong) hieu.push('khớp chính xác (không tìm gần đúng)');
   $('#moTa').innerHTML = !KQ.coDuLieu ? 'Chưa có dữ liệu cho công ty này'
-    : esc((S.q ? 'khớp “' + S.q + '” · ' : '') + soLe + ' văn bản lẻ · ' + soBo + ' bộ hồ sơ') + (hieu.length ? ' <span class="hieu">· hiểu ' + hieu.map(esc).join(' · ') + '</span>' : '');
+    : esc((S.q ? 'khớp “' + S.q + '” · ' : '') + soVN(KQ.kq.length) + ' văn bản' + (soBo ? ': ' + soVN(soLe) + ' lẻ + ' + soVN(KQ.kq.length - soLe) + ' trong ' + soVN(soBo) + ' bộ hồ sơ' : '')) + (hieu.length ? ' <span class="hieu">· hiểu ' + hieu.map(esc).join(' · ') + '</span>' : '');
   var sv = S.sap + '|' + S.chieu, sel = $('#sapDt');
   sel.querySelector('[value="lq|-1"]').disabled = P.rong;
   sel.value = Array.from(sel.options).some(function (o) { return o.value === sv; }) ? sv : '';
